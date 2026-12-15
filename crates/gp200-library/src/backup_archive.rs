@@ -160,8 +160,9 @@ pub(crate) fn read_archive_file(
     let mut total = 0u64;
     for index in 0..archive.len() {
         let entry = archive.by_index(index).map_err(invalid)?;
-        normalized_entry(entry.name())?;
-        if !names.insert(entry.name().to_owned())
+        let name = entry.name().map_err(invalid)?.into_owned();
+        normalized_entry(&name)?;
+        if !names.insert(name)
             || entry.is_dir()
             || entry
                 .unix_mode()
