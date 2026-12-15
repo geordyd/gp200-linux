@@ -95,39 +95,42 @@ impl StudioApp {
                     .inner_margin(egui::Margin::same(16))
                     .show(ui, |ui| {
                         ui.set_width(250.0);
-                        if ui
-                            .selectable_label(
-                                selected,
-                                RichText::new(&entry.metadata.name).size(16.0).strong(),
-                            )
-                            .clicked()
-                        {
-                            self.selected_library = Some(entry.id.clone());
-                            self.library_metadata = entry.metadata.clone();
-                            self.library_tags = entry.metadata.tags.join(", ");
-                            let intent = self.local_intent();
-                            self.send(UiIntent::Library(LibraryCommand::ListVersions {
-                                intent,
-                                library: entry.id.clone(),
-                            }));
-                        }
-                        ui.label(
-                            RichText::new(std::format!("{} versions", entry.version_count))
-                                .small()
-                                .color(palette.muted),
-                        );
-                        ui.horizontal_wrapped(|ui| {
-                            for tag in &entry.metadata.tags {
-                                crate::theme::chip(ui, tag, palette.accent);
+                        ui.set_min_height(84.0);
+                        ui.vertical(|ui| {
+                            if ui
+                                .selectable_label(
+                                    selected,
+                                    RichText::new(&entry.metadata.name).size(16.0).strong(),
+                                )
+                                .clicked()
+                            {
+                                self.selected_library = Some(entry.id.clone());
+                                self.library_metadata = entry.metadata.clone();
+                                self.library_tags = entry.metadata.tags.join(", ");
+                                let intent = self.local_intent();
+                                self.send(UiIntent::Library(LibraryCommand::ListVersions {
+                                    intent,
+                                    library: entry.id.clone(),
+                                }));
+                            }
+                            ui.label(
+                                RichText::new(std::format!("{} versions", entry.version_count))
+                                    .small()
+                                    .color(palette.muted),
+                            );
+                            ui.horizontal_wrapped(|ui| {
+                                for tag in &entry.metadata.tags {
+                                    crate::theme::chip(ui, tag, palette.accent);
+                                }
+                            });
+                            ui.add_space(4.0);
+                            if ui.button(crate::localization::text("Open draft")).clicked() {
+                                self.request_switch(crate::PendingSwitch::Library(
+                                    entry.latest_version.clone(),
+                                ));
+                                self.send(UiIntent::Navigate(ViewId::Editor));
                             }
                         });
-                        ui.add_space(4.0);
-                        if ui.button(crate::localization::text("Open draft")).clicked() {
-                            self.request_switch(crate::PendingSwitch::Library(
-                                entry.latest_version.clone(),
-                            ));
-                            self.send(UiIntent::Navigate(ViewId::Editor));
-                        }
                     });
             }
         });
@@ -293,7 +296,7 @@ impl StudioApp {
         {
             ui.label(crate::localization::text("Keep original sources with your presets and inspect every conversion before transfer."));
         }
-        ui.horizontal_wrapped(|ui| {
+        crate::theme::segmented(ui, |ui| {
             ui.selectable_value(
                 &mut self.selected_asset_kind,
                 AssetKind::ImpulseResponse,
@@ -343,7 +346,7 @@ impl StudioApp {
             } else {
                 AssetSubview::Sources
             };
-            ui.horizontal_wrapped(|ui| {
+            crate::theme::segmented(ui, |ui| {
                 ui.selectable_value(
                     &mut subview,
                     AssetSubview::Sources,
@@ -601,9 +604,13 @@ impl StudioApp {
     }
     pub(super) fn settings(&mut self, ui: &mut egui::Ui) {
         ui.heading(crate::localization::text("Application settings"));
+        ui.add_space(8.0);
+        crate::theme::card(ui, |ui| self.settings_body(ui));
+    }
+    fn settings_body(&mut self, ui: &mut egui::Ui) {
         let mut preferences = self.controller.state().preferences.clone();
         section(ui, crate::localization::text("Appearance"));
-        ui.horizontal(|ui| {
+        crate::theme::segmented(ui, |ui| {
             ui.selectable_value(
                 &mut preferences.theme,
                 ThemePreference::System,

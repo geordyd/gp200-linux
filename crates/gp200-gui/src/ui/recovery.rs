@@ -9,8 +9,9 @@ impl StudioApp {
         }
         let palette = Palette::for_context(ui.ctx());
         egui::Panel::top("draft-recovery-banner")
-            .frame(egui::Frame::new().fill(palette.surface).inner_margin(egui::Margin::symmetric(18, 8)))
-            .show(ui, |ui| {
+            .frame(egui::Frame::new().fill(palette.canvas).inner_margin(egui::Margin { left: 20, right: 20, top: 10, bottom: 0 }))
+            .show(ui, |ui| { egui::Frame::new().fill(palette.surface).stroke(egui::Stroke::new(1.0, palette.accent)).corner_radius(egui::CornerRadius::same(12)).inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
                 if let Some(error) = &self.recovery_ui.error { ui.colored_label(palette.warning, crate::localization::message(error)); }
                 if let Some(hash) = &self.recovery_ui.visible_uncertain_hash {
                     ui.small(crate::localization::text("New snapshot read back; crash durability is unconfirmed")).on_hover_text(std::format!("Visible journal SHA-256: {hash}"));
@@ -24,7 +25,7 @@ impl StudioApp {
                     });
                     ui.small(crate::localization::text("Autosaving this session waits until you recover or discard the previous session."));
                 }
-            });
+            }); });
     }
     pub(crate) fn draft_recovery_dialog(&mut self, ctx: &egui::Context) {
         if !self.recovery_ui.review_open {

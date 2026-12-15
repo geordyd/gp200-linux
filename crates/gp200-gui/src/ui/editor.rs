@@ -294,8 +294,14 @@ impl StudioApp {
                 });
                 ui.add_space(8.0);
                 ui.separator();
-                ui.add_space(8.0);
-                for parameter in definition.parameters_in_display_order() { self.parameter(ui,&document.id,&module,definition,parameter,true); }
+                ui.label(RichText::new(crate::localization::text("Precise values")).small().color(palette.muted));
+                ui.add_space(4.0);
+                let parameters = definition.parameters_in_display_order();
+                ui.columns(2, |columns| {
+                    for (index, parameter) in parameters.into_iter().enumerate() {
+                        self.parameter(&mut columns[index % 2],&document.id,&module,definition,parameter,true);
+                    }
+                });
             } else { ui.label(crate::localization::text("This model has no catalog definition. Its original parameter bytes are retained.")); }
             ui.add_space(6.0);
             ui.horizontal(|ui| {

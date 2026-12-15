@@ -48,6 +48,10 @@ pub struct LaunchOptions {
     pub open: Option<std::path::PathBuf>,
     pub scan_bank: bool,
     pub capture_device_backup: bool,
+    /// Visual-QA only: store N copies of the active draft in the local library.
+    pub qa_seed_library: u8,
+    /// Visual-QA only: open a dialog at start (connect, save or recover).
+    pub qa_dialog: Option<String>,
     pub read_globals: bool,
     pub read_ir_metadata: bool,
     pub qa_global_tab: Option<GlobalTab>,
@@ -77,6 +81,20 @@ impl LaunchOptions {
                 "--connect" => options.connect = true,
                 "--scan-bank" => options.scan_bank = true,
                 "--capture-device-backup" => options.capture_device_backup = true,
+                "--qa-dialog" => {
+                    options.qa_dialog = Some(
+                        args.next()
+                            .filter(|name| matches!(name.as_str(), "connect" | "save" | "recover"))
+                            .ok_or("--qa-dialog requires connect|save|recover")?,
+                    );
+                }
+                "--qa-seed-library" => {
+                    options.qa_seed_library = args
+                        .next()
+                        .and_then(|count| count.parse::<u8>().ok())
+                        .filter(|count| (1..=24).contains(count))
+                        .ok_or("--qa-seed-library requires a count from 1 to 24")?;
+                }
                 "--qa-model-picker" => options.qa_model_picker = true,
                 "--qa-patch-inspector" => options.qa_patch_inspector = true,
                 "--read-globals" => options.read_globals = true,
@@ -284,6 +302,8 @@ pub struct StudioApp {
     assignment_state: ui::assignments::AssignmentState,
     global_state: ui::globals::GlobalUiState,
     global_qa: Option<GlobalQa>,
+    qa_seed_library: u8,
+    qa_seed_index: Option<u8>,
     ir_metadata_qa: Option<GlobalQa>,
     library_workflow: ui::library_workflows::LibraryWorkflowUi,
     selective_merge: ui::selective_merge::SelectiveMergeUi,
@@ -412,6 +432,13 @@ impl StudioApp {
         let mut app = Self::with_services(controller, services);
         app.model_picker = options.qa_model_picker;
         app.qa_patch_inspector = options.qa_patch_inspector;
+        app.qa_seed_library = options.qa_seed_library;
+        match options.qa_dialog.as_deref() {
+            Some("connect") => app.connect_dialog = true,
+            Some("save") => app.save_review = true,
+            Some("recover") => app.recovery_ui.review_open = true,
+            _ => {}
+        }
         if let Some(tab) = options.qa_library_tab {
             app.library_workflow.tab = tab;
         }
@@ -575,6 +602,8 @@ impl StudioApp {
             assignment_state: ui::assignments::AssignmentState::default(),
             global_state: ui::globals::GlobalUiState::default(),
             global_qa: None,
+            qa_seed_library: 0,
+            qa_seed_index: None,
             ir_metadata_qa: None,
             library_workflow: Default::default(),
             selective_merge: Default::default(),
@@ -985,8 +1014,20 @@ impl StudioApp {
         match self.controller.document_snapshot(&document) {
             Ok(snapshot) => {
                 let intent = self.local_intent();
+                let mut name: String = snapshot.view.display_name().into();
+                if let Some(index) = self.qa_seed_index {
+                    const NAMES: [&str; 6] = [
+                        "Glass Clean",
+                        "Edge Crunch",
+                        "Lead Sustain",
+                        "Ambient Wash",
+                        "Blues Drive",
+                        "Funk Comp",
+                    ];
+                    name = NAMES[index as usize % NAMES.len()].to_owned();
+                }
                 let metadata = LibraryMetadata {
-                    name: snapshot.view.display_name().into(),
+                    name,
                     author: snapshot.view.metadata.author.clone().unwrap_or_default(),
                     style: snapshot.view.metadata.style.clone().unwrap_or_default(),
                     notes: snapshot.view.metadata.notes.clone().unwrap_or_default(),
@@ -1443,6 +1484,17 @@ impl StudioApp {
         }
     }
     fn advance_workflows(&mut self) {
+        if self.qa_seed_library > 0
+            && self.controller.state().connection == ConnectionState::Ready
+            && self.controller.active_document_id().is_some()
+            && self.services.workflow_available()
+        {
+            let index = self.qa_seed_library;
+            self.qa_seed_library -= 1;
+            self.qa_seed_index = Some(index);
+            self.capture_library();
+            self.qa_seed_index = None;
+        }
         if self
             .ir_metadata_qa
             .as_ref()

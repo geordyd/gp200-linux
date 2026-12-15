@@ -439,11 +439,13 @@ fn full_app_loss_facts_fit_and_minimum_action_boundaries_stay_visible() {
                 "Minimum action must be pinned visibly above the scroll region: {scene}, {b:?}, {detail:?}"
             );
             let status = &app.firmware_ui.updater.preview.as_ref().unwrap().status;
+            // The status is rendered once pinned and once in the detail body;
+            // the pinned copy is the topmost one.
             let b = tree
                 .values()
-                .find(|node| accessible_name(&tree, node) == *status && node.bounds().is_some())
-                .unwrap()
-                .bounds()
+                .filter(|node| accessible_name(&tree, node) == *status && node.bounds().is_some())
+                .map(|node| node.bounds().unwrap())
+                .min_by(|a, b| a.y0.total_cmp(&b.y0))
                 .unwrap();
             assert!(
                 b.y0 >= 0.0 && b.y1 <= f64::from(detail.min.y),

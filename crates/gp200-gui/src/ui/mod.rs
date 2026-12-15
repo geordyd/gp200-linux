@@ -274,7 +274,9 @@ impl StudioApp {
                         self.send(UiIntent::SetPreferences(preferences));
                     }
                 });
-                self.observed_pedal_change(ui);
+                if ui.ctx().content_rect().width() < 900.0 {
+                    self.observed_pedal_change(ui);
+                }
                 self.firmware_ownership_strip(ui);
             });
         self.draft_recovery_banner(ui);
@@ -286,6 +288,9 @@ impl StudioApp {
             )
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
+                    if ui.ctx().content_rect().width() >= 900.0 {
+                        self.observed_pedal_change(ui);
+                    }
                     if let Some(error) = self.services.errors.back() {
                         ui.colored_label(palette.warning, crate::localization::message(error));
                     } else {
@@ -594,11 +599,18 @@ fn connection_label(state: ConnectionState) -> &'static str {
     }
 }
 pub(super) fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(8.0);
-    ui.label(
-        RichText::new(crate::localization::text(title))
-            .size(17.0)
-            .strong(),
-    );
-    ui.add_space(3.0);
+    let palette = Palette::for_context(ui.ctx());
+    ui.add_space(14.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let (bar, _) = ui.allocate_exact_size(egui::vec2(4.0, 18.0), egui::Sense::hover());
+        ui.painter()
+            .rect_filled(bar, egui::CornerRadius::same(2), palette.accent);
+        ui.label(
+            RichText::new(crate::localization::text(title))
+                .size(17.0)
+                .strong(),
+        );
+    });
+    ui.add_space(4.0);
 }

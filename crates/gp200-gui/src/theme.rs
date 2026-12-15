@@ -145,7 +145,7 @@ pub fn apply(ctx: &egui::Context, preference: ThemePreference, scale: f32) {
         .insert(TextStyle::Small, FontId::proportional(12.0));
     style
         .text_styles
-        .insert(TextStyle::Heading, FontId::proportional(22.0));
+        .insert(TextStyle::Heading, FontId::proportional(26.0));
     ctx.set_global_style(style);
 }
 
@@ -259,4 +259,27 @@ pub fn chip(ui: &mut egui::Ui, text: &str, color: Color32) {
         .show(ui, |ui| {
             ui.label(egui::RichText::new(text).small().color(color));
         });
+}
+
+/// Segmented tab strip: a rounded track holding the tab buttons.
+pub fn segmented<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let palette = Palette::for_context(ui.ctx());
+    egui::Frame::new()
+        .fill(palette.track)
+        .corner_radius(egui::CornerRadius::same(10))
+        .inner_margin(egui::Margin::same(4))
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.horizontal_wrapped(add).inner
+        })
+        .inner
+}
+
+/// Page title with an optional muted one-line description.
+pub fn page_intro(ui: &mut egui::Ui, subtitle: &str) {
+    let palette = Palette::for_context(ui.ctx());
+    if !subtitle.is_empty() {
+        ui.label(egui::RichText::new(subtitle).color(palette.muted));
+    }
+    ui.add_space(10.0);
 }
