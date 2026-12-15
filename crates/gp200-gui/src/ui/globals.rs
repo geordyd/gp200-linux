@@ -172,12 +172,14 @@ impl StudioApp {
         if let Some(action) = output.action {
             self.send(action);
         }
-        section(ui, crate::localization::text("USB connection"));
-        ui.label(crate::localization::text("Use Normal USB mode for MIDI editing. Select the separate GP-200 audio device in your Linux recording application."));
-        if ui
-            .button(crate::localization::text("Open firmware workspace"))
-            .clicked()
-        {
+        ui.add_space(12.0);
+        let open_firmware = crate::theme::card(ui, |ui| {
+            section(ui, crate::localization::text("USB connection"));
+            ui.label(crate::localization::text("Use Normal USB mode for MIDI editing. Select the separate GP-200 audio device in your Linux recording application."));
+            ui.button(crate::localization::text("Open firmware workspace"))
+                .clicked()
+        });
+        if open_firmware {
             self.selected_asset_kind = AssetKind::Firmware;
             self.send(UiIntent::Navigate(ViewId::Assets));
         }
@@ -194,7 +196,7 @@ pub(super) fn render(
     let mut output = WidgetOutput::default();
     header(ui, app, pending, &mut output);
     ui.add_space(12.0);
-    ui.horizontal_wrapped(|ui| {
+    crate::theme::segmented(ui, |ui| {
         for (tab, label) in [
             (GlobalTab::Audio, crate::localization::text("Audio routing")),
             (GlobalTab::Midi, crate::localization::text("MIDI")),
@@ -212,15 +214,26 @@ pub(super) fn render(
             ui.selectable_value(&mut state.tab, tab, crate::localization::text(label));
         }
     });
-    ui.separator();
+    ui.add_space(12.0);
     let Some(baseline) = state.baseline.clone() else {
         ui.add_space(12.0);
-        ui.label(crate::localization::text(
-            "Connect the pedal, then read its global settings to inspect or change a field.",
-        ));
+        crate::theme::card(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(24.0);
+                ui.label(
+                    RichText::new(crate::localization::text("No global settings read yet"))
+                        .size(18.0)
+                        .strong(),
+                );
+                ui.label(crate::localization::text(
+                    "Connect the pedal, then read its global settings to inspect or change a field.",
+                ));
+                ui.add_space(24.0);
+            });
+        });
         return output;
     };
-    match state.tab {
+    crate::theme::card(ui, |ui| match state.tab {
         GlobalTab::Audio => {
             section(ui, crate::localization::text("Input and cabinet routing"));
             general_rows(
@@ -331,7 +344,7 @@ pub(super) fn render(
                 ));
             }
         }
-    }
+    });
     egui::CollapsingHeader::new(crate::localization::text("Retained device records")).show(
         ui,
         |ui| {

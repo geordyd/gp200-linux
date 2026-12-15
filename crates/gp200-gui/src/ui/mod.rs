@@ -29,6 +29,8 @@ use eframe::egui::{self, RichText};
 use gp200_app::ComparisonSlot;
 use gp200_domain::*;
 
+/// The first five entries are the main workspaces; the rest are secondary.
+const PRIMARY_NAVIGATION: usize = 5;
 const NAVIGATION: [(ViewId, &str); 10] = [
     (ViewId::Editor, "Editor"),
     (ViewId::Library, "Library"),
@@ -112,104 +114,52 @@ impl StudioApp {
             .frame(
                 egui::Frame::new()
                     .fill(palette.surface)
-                    .inner_margin(egui::Margin::symmetric(18, 12)),
+                    .stroke(egui::Stroke::new(1.0, palette.rule))
+                    .inner_margin(egui::Margin::symmetric(16, 10)),
             )
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(4.0, 6.0);
+                    ui.spacing_mut().button_padding = egui::vec2(6.0, 5.0);
+                    crate::theme::logo(ui, 28.0);
                     ui.label(
                         RichText::new(crate::localization::text("GP200 Linux"))
-                            .size(22.0)
+                            .size(17.0)
                             .strong(),
                     );
-                    ui.add_space(16.0);
-                    let state = self.controller.state();
-                    ui.label(
-                        RichText::new(connection_label(state.connection)).color(palette.muted),
-                    );
-                    if let Some(identity) = &state.identity {
-                        ui.small(format!(
-                            "{}{}",
-                            identity.model.name(),
-                            if identity.mode == BackendMode::Simulator {
-                                crate::localization::text(" simulator")
+                    ui.add_space(6.0);
+                    for (index, (view, label)) in NAVIGATION.into_iter().enumerate() {
+                        if index == PRIMARY_NAVIGATION {
+                            ui.add_space(2.0);
+                            ui.separator();
+                            ui.add_space(2.0);
+                        }
+                        let current = self.controller.state().view == view;
+                        let text =
+                            RichText::new(crate::localization::text(label)).color(if current {
+                                palette.accent
+                            } else if index < PRIMARY_NAVIGATION {
+                                palette.ink
                             } else {
-                                ""
-                            }
-                        ));
-                    }
-                    ui.horizontal_wrapped(|ui| {
-                        let paused = self.firmware_close_blocked();
-                        if self.controller.state().connection == ConnectionState::Ready {
-                            if ui
-                                .add_enabled(
-                                    !paused,
-                                    egui::Button::new(crate::localization::text("Disconnect")),
-                                )
-                                .clicked()
-                            {
-                                self.send(UiIntent::Disconnect);
-                            }
-                            if ui
-                                .add_enabled(
-                                    !paused,
-                                    egui::Button::new(crate::localization::text("Read pedal")),
-                                )
-                                .clicked()
-                            {
-                                self.send(UiIntent::Refresh(PresetTarget::EditBuffer));
-                            }
-                        } else if ui
-                            .add_enabled(
-                                !paused,
-                                egui::Button::new(crate::localization::text("Connect pedal")),
-                            )
-                            .clicked()
-                        {
-                            self.connect_dialog = true;
-                            self.send(UiIntent::DiscoverDevices);
-                        }
-                        let mut theme = self.controller.state().preferences.theme;
-                        egui::ComboBox::from_id_salt("toolbar-theme")
-                            .selected_text(match theme {
-                                ThemePreference::Dark => crate::localization::text("Dark"),
-                                ThemePreference::Light => crate::localization::text("Light"),
-                                ThemePreference::System => crate::localization::text("System"),
-                            })
-                            .width(82.0)
-                            .show_ui(ui, |ui| {
-                                ui.selectable_value(
-                                    &mut theme,
-                                    ThemePreference::System,
-                                    crate::localization::text("System"),
-                                );
-                                ui.selectable_value(
-                                    &mut theme,
-                                    ThemePreference::Light,
-                                    crate::localization::text("Light"),
-                                );
-                                ui.selectable_value(
-                                    &mut theme,
-                                    ThemePreference::Dark,
-                                    crate::localization::text("Dark"),
-                                );
+                                palette.muted
                             });
-                        if theme != self.controller.state().preferences.theme {
-                            let mut preferences = self.controller.state().preferences.clone();
-                            preferences.theme = theme;
-                            self.send(UiIntent::SetPreferences(preferences));
-                        }
-                    });
-                });
-                ui.add_space(8.0);
-                ui.horizontal_wrapped(|ui| {
-                    for (view, label) in NAVIGATION {
-                        if ui
-                            .selectable_label(
-                                self.controller.state().view == view,
-                                crate::localization::text(label),
-                            )
-                            .clicked()
-                        {
+                        let button = egui::Button::new(if current { text.strong() } else { text })
+                            .selected(current)
+                            .fill(if current {
+                                palette.selected
+                            } else {
+                                egui::Color32::TRANSPARENT
+                            })
+                            .stroke(egui::Stroke::new(
+                                1.0,
+                                if current {
+                                    palette.accent
+                                } else {
+                                    egui::Color32::TRANSPARENT
+                                },
+                            ))
+                            .corner_radius(egui::CornerRadius::same(8));
+                        if ui.add(button).clicked() {
                             self.send(UiIntent::Navigate(view));
                             if view == ViewId::Library {
                                 self.query_library();
@@ -224,8 +174,109 @@ impl StudioApp {
                             }
                         }
                     }
+                    ui.add_space(4.0);
+                    let state = self.controller.state();
+                    let ready = state.connection == ConnectionState::Ready;
+                    let mut pill = connection_label(state.connection).to_owned();
+                    if let Some(identity) = &state.identity {
+                        pill = format!(
+                            "{}{}",
+                            identity.model.name(),
+                            if identity.mode == BackendMode::Simulator {
+                                crate::localization::text(" simulator")
+                            } else {
+                                ""
+                            }
+                        );
+                    }
+                    egui::Frame::new()
+                        .fill(palette.raised)
+                        .stroke(egui::Stroke::new(1.0, palette.rule))
+                        .corner_radius(egui::CornerRadius::same(99))
+                        .inner_margin(egui::Margin::symmetric(10, 3))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 6.0;
+                                let (dot, _) = ui.allocate_exact_size(
+                                    egui::vec2(8.0, 8.0),
+                                    egui::Sense::hover(),
+                                );
+                                ui.painter().circle_filled(
+                                    dot.center(),
+                                    4.0,
+                                    if ready { palette.on } else { palette.muted },
+                                );
+                                ui.label(RichText::new(pill).small());
+                            });
+                        });
+                    let paused = self.firmware_close_blocked();
+                    if ready {
+                        if ui
+                            .add_enabled(
+                                !paused,
+                                egui::Button::new(crate::localization::text("Disconnect")),
+                            )
+                            .clicked()
+                        {
+                            self.send(UiIntent::Disconnect);
+                        }
+                        if ui
+                            .add_enabled(
+                                !paused,
+                                egui::Button::new(crate::localization::text("Read pedal")),
+                            )
+                            .clicked()
+                        {
+                            self.send(UiIntent::Refresh(PresetTarget::EditBuffer));
+                        }
+                    } else if ui
+                        .add_enabled(
+                            !paused,
+                            egui::Button::new(
+                                RichText::new(crate::localization::text("Connect pedal"))
+                                    .color(palette.accent_ink),
+                            )
+                            .fill(palette.accent),
+                        )
+                        .clicked()
+                    {
+                        self.connect_dialog = true;
+                        self.send(UiIntent::DiscoverDevices);
+                    }
+                    let mut theme = self.controller.state().preferences.theme;
+                    egui::ComboBox::from_id_salt("toolbar-theme")
+                        .selected_text(match theme {
+                            ThemePreference::Dark => crate::localization::text("Dark"),
+                            ThemePreference::Light => crate::localization::text("Light"),
+                            ThemePreference::System => crate::localization::text("System"),
+                        })
+                        .width(64.0)
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(
+                                &mut theme,
+                                ThemePreference::System,
+                                crate::localization::text("System"),
+                            );
+                            ui.selectable_value(
+                                &mut theme,
+                                ThemePreference::Light,
+                                crate::localization::text("Light"),
+                            );
+                            ui.selectable_value(
+                                &mut theme,
+                                ThemePreference::Dark,
+                                crate::localization::text("Dark"),
+                            );
+                        });
+                    if theme != self.controller.state().preferences.theme {
+                        let mut preferences = self.controller.state().preferences.clone();
+                        preferences.theme = theme;
+                        self.send(UiIntent::SetPreferences(preferences));
+                    }
                 });
-                self.observed_pedal_change(ui);
+                if ui.ctx().content_rect().width() < 900.0 {
+                    self.observed_pedal_change(ui);
+                }
                 self.firmware_ownership_strip(ui);
             });
         self.draft_recovery_banner(ui);
@@ -237,6 +288,9 @@ impl StudioApp {
             )
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
+                    if ui.ctx().content_rect().width() >= 900.0 {
+                        self.observed_pedal_change(ui);
+                    }
                     if let Some(error) = self.services.errors.back() {
                         ui.colored_label(palette.warning, crate::localization::message(error));
                     } else {
@@ -452,7 +506,7 @@ impl StudioApp {
         }
         if self.connect_dialog {
             let mut open = true;
-            egui::Window::new(crate::localization::text("Connect GP-200")).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(crate::localization::text("Connect GP-200")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
                 ui.label(crate::localization::text("Connect the pedal by USB in Normal mode. USB audio access is separate from MIDI editing.")); ui.add_space(8.0);
                 let ports = self.controller.state().ports.clone();
                 if ports.is_empty() { ui.label(crate::localization::text("No matching MIDI port yet. Check the USB cable and Normal USB mode.")); }
@@ -466,7 +520,7 @@ if ui.add_enabled(!ports.is_empty(),egui::Button::new(crate::localization::text(
         }
         if self.save_review {
             let mut open = true;
-            egui::Window::new(crate::localization::text("Save to pedal slot")).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(crate::localization::text("Save to pedal slot")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
                 ui.label(crate::localization::text("Saving replaces one stored preset. Capture to library keeps a separate local version."));
                 ui.add(egui::DragValue::new(&mut self.save_slot).range(0..=255).prefix(crate::localization::text("Destination slot ")));
                 if let Some(document) = self.controller.active_document() { ui.label(std::format!("Preset: {}",document.draft.view.display_name())); ui.label(std::format!("{} modules, {} local history steps",document.draft.view.modules.len(),document.undo.past.len())); }
@@ -545,11 +599,18 @@ fn connection_label(state: ConnectionState) -> &'static str {
     }
 }
 pub(super) fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(8.0);
-    ui.label(
-        RichText::new(crate::localization::text(title))
-            .size(17.0)
-            .strong(),
-    );
-    ui.add_space(3.0);
+    let palette = Palette::for_context(ui.ctx());
+    ui.add_space(14.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let (bar, _) = ui.allocate_exact_size(egui::vec2(4.0, 18.0), egui::Sense::hover());
+        ui.painter()
+            .rect_filled(bar, egui::CornerRadius::same(2), palette.accent);
+        ui.label(
+            RichText::new(crate::localization::text(title))
+                .size(17.0)
+                .strong(),
+        );
+    });
+    ui.add_space(4.0);
 }

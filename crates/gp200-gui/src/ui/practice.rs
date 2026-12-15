@@ -15,6 +15,10 @@ impl StudioApp {
         ui.label(crate::localization::text(
             "Play with the GP-200's rhythm patterns and metronome.",
         ));
+        ui.add_space(8.0);
+        crate::theme::card(ui, |ui| self.practice_body(ui));
+    }
+    fn practice_body(&mut self, ui: &mut egui::Ui) {
         let output = render(
             ui,
             &mut self.global_state,
@@ -176,7 +180,7 @@ pub(super) fn render(
     });
     ui.add_space(15.0);
     section(ui, crate::localization::text("Pattern library"));
-    ui.horizontal_wrapped(|ui| {
+    crate::theme::segmented(ui, |ui| {
         for (index, group) in DRUM_PATTERN_GROUPS.iter().enumerate() {
             ui.selectable_value(
                 &mut state.drum_group,

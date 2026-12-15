@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.svg" width="72" alt="GP200 Linux logo"></p>
+
 # GP200 Linux
 
 An unofficial native Linux editor and librarian for the **Valeton GP-200**, built with Rust and egui. Edit sounds, organize a local preset library, prepare assets and connect to the pedal through USB MIDI.
