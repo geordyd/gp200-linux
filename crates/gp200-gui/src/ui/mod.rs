@@ -120,7 +120,7 @@ impl StudioApp {
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = egui::vec2(4.0, 6.0);
-                    ui.spacing_mut().button_padding = egui::vec2(8.0, 5.0);
+                    ui.spacing_mut().button_padding = egui::vec2(6.0, 5.0);
                     crate::theme::logo(ui, 28.0);
                     ui.label(
                         RichText::new(crate::localization::text("GP200 Linux"))
@@ -250,7 +250,7 @@ impl StudioApp {
                             ThemePreference::Light => crate::localization::text("Light"),
                             ThemePreference::System => crate::localization::text("System"),
                         })
-                        .width(82.0)
+                        .width(64.0)
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
                                 &mut theme,

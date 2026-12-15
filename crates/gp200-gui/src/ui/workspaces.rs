@@ -1,6 +1,6 @@
 use super::section;
 use crate::{StudioApp, runtime::FilePurpose, theme::Palette};
-use eframe::egui;
+use eframe::egui::{self, RichText};
 use gp200_domain::*;
 
 impl StudioApp {
@@ -67,38 +67,70 @@ impl StudioApp {
         ui.add_space(15.0);
         let entries = self.controller.state().library.entries.clone();
         if entries.is_empty() {
-            section(ui, crate::localization::text("Your collection starts here"));
-            ui.label(crate::localization::text("Capture the active preset to make its first local version, or import an existing portable bundle."));
-        }
-        for entry in entries {
-            let selected = self.selected_library.as_ref() == Some(&entry.id);
-            ui.horizontal(|ui| {
-                if ui
-                    .selectable_label(selected, &entry.metadata.name)
-                    .clicked()
-                {
-                    self.selected_library = Some(entry.id.clone());
-                    self.library_metadata = entry.metadata.clone();
-                    self.library_tags = entry.metadata.tags.join(", ");
-                    let intent = self.local_intent();
-                    self.send(UiIntent::Library(LibraryCommand::ListVersions {
-                        intent,
-                        library: entry.id.clone(),
-                    }));
-                }
-                ui.small(std::format!("{} versions", entry.version_count));
-                ui.small(entry.metadata.tags.join(", "));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(crate::localization::text("Open draft")).clicked() {
-                        self.request_switch(crate::PendingSwitch::Library(
-                            entry.latest_version.clone(),
-                        ));
-                        self.send(UiIntent::Navigate(ViewId::Editor));
-                    }
-                });
+            crate::theme::card(ui, |ui| {
+                section(ui, crate::localization::text("Your collection starts here"));
+                ui.label(crate::localization::text("Capture the active preset to make its first local version, or import an existing portable bundle."));
             });
-            ui.separator();
         }
+        let palette = Palette::for_context(ui.ctx());
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(16.0, 16.0);
+            for entry in entries {
+                let selected = self.selected_library.as_ref() == Some(&entry.id);
+                egui::Frame::new()
+                    .fill(if selected {
+                        palette.selected
+                    } else {
+                        palette.surface
+                    })
+                    .stroke(egui::Stroke::new(
+                        if selected { 2.0 } else { 1.0 },
+                        if selected {
+                            palette.accent
+                        } else {
+                            palette.rule
+                        },
+                    ))
+                    .corner_radius(egui::CornerRadius::same(12))
+                    .inner_margin(egui::Margin::same(16))
+                    .show(ui, |ui| {
+                        ui.set_width(250.0);
+                        if ui
+                            .selectable_label(
+                                selected,
+                                RichText::new(&entry.metadata.name).size(16.0).strong(),
+                            )
+                            .clicked()
+                        {
+                            self.selected_library = Some(entry.id.clone());
+                            self.library_metadata = entry.metadata.clone();
+                            self.library_tags = entry.metadata.tags.join(", ");
+                            let intent = self.local_intent();
+                            self.send(UiIntent::Library(LibraryCommand::ListVersions {
+                                intent,
+                                library: entry.id.clone(),
+                            }));
+                        }
+                        ui.label(
+                            RichText::new(std::format!("{} versions", entry.version_count))
+                                .small()
+                                .color(palette.muted),
+                        );
+                        ui.horizontal_wrapped(|ui| {
+                            for tag in &entry.metadata.tags {
+                                crate::theme::chip(ui, tag, palette.accent);
+                            }
+                        });
+                        ui.add_space(4.0);
+                        if ui.button(crate::localization::text("Open draft")).clicked() {
+                            self.request_switch(crate::PendingSwitch::Library(
+                                entry.latest_version.clone(),
+                            ));
+                            self.send(UiIntent::Navigate(ViewId::Editor));
+                        }
+                    });
+            }
+        });
         if let Some(library) = self.selected_library.clone() {
             section(ui, crate::localization::text("Local preset details"));
             ui.horizontal(|ui| {
@@ -507,16 +539,31 @@ impl StudioApp {
             ));
         });
         section(ui, crate::localization::text("Recent operations"));
-        for message in self.controller.state().messages.iter().rev() {
-            ui.label(format!(
-                "{} {:?}: {}",
-                message.sequence, message.severity, message.message
-            ));
-        }
+        crate::theme::card(ui, |ui| {
+            let palette = Palette::for_context(ui.ctx());
+            for message in self.controller.state().messages.iter().rev() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(format!("#{}", message.sequence))
+                            .monospace()
+                            .color(palette.muted),
+                    );
+                    crate::theme::chip(ui, &format!("{:?}", message.severity), palette.accent);
+                    ui.label(&message.message);
+                });
+            }
+        });
         section(ui, crate::localization::text("Validated operations"));
-        for (operation, support) in &self.controller.state().capabilities.operations {
-            ui.label(std::format!("{operation:?}: {support:?}"));
-        }
+        crate::theme::card(ui, |ui| {
+            for (operation, support) in &self.controller.state().capabilities.operations {
+                let text = std::format!("{operation:?}: {support:?}");
+                let (name, detail) = text.split_once(": ").unwrap_or((&text, ""));
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(name).strong());
+                    ui.add(egui::Label::new(RichText::new(detail).small()).wrap());
+                });
+            }
+        });
         section(ui, crate::localization::text("Transport events"));
         for event in self.controller.state().diagnostics.iter().rev() {
             egui::CollapsingHeader::new(format!("{}: {}", event.category, event.message)).show(

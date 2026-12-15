@@ -232,3 +232,31 @@ pub fn arc_knob(ui: &mut egui::Ui, fraction: f32, color: Color32, value: &str, l
     );
     response.on_hover_text(format!("{label}: {value}"));
 }
+
+/// Rounded card used for grouped content on every screen.
+pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let palette = Palette::for_context(ui.ctx());
+    egui::Frame::new()
+        .fill(palette.surface)
+        .stroke(egui::Stroke::new(1.0, palette.rule))
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(egui::Margin::same(16))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+/// Small rounded status chip.
+pub fn chip(ui: &mut egui::Ui, text: &str, color: Color32) {
+    let palette = Palette::for_context(ui.ctx());
+    egui::Frame::new()
+        .fill(palette.raised)
+        .stroke(egui::Stroke::new(1.0, palette.rule))
+        .corner_radius(egui::CornerRadius::same(99))
+        .inner_margin(egui::Margin::symmetric(10, 3))
+        .show(ui, |ui| {
+            ui.label(egui::RichText::new(text).small().color(color));
+        });
+}
