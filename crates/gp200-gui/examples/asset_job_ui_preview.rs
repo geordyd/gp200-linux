@@ -32,6 +32,8 @@ struct Preview {
     screenshot_requested: bool,
     path: PathBuf,
     saved: Option<mpsc::Receiver<Result<(), String>>>,
+    /// Screenshot pixels delivered by the egui 0.37 screenshot callback.
+    pixels: Arc<std::sync::Mutex<Option<Arc<egui::ColorImage>>>>,
     started: Instant,
 }
 impl eframe::App for Preview {
@@ -61,18 +63,21 @@ impl eframe::App for Preview {
             self.frames += 1;
         }
         if self.frames >= 8 && !self.screenshot_requested {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+            let slot = self.pixels.clone();
+            let repaint = ctx.clone();
+            ctx.request_screenshot(move |image| {
+                *slot
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(image);
+                repaint.request_repaint();
+            });
             self.screenshot_requested = true;
         }
-        let pixels = ctx.input(|input| {
-            input.events.iter().find_map(|event| {
-                if let egui::Event::Screenshot { image, .. } = event {
-                    Some(image.clone())
-                } else {
-                    None
-                }
-            })
-        });
+        let pixels = self
+            .pixels
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         if let Some(pixels) = pixels
             && self.saved.is_none()
         {
@@ -278,6 +283,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 path: screenshot,
                 saved: None,
                 started: Instant::now(),
+                pixels: Default::default(),
             }))
         }),
     )?;

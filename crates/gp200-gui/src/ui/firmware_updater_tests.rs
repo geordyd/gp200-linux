@@ -464,6 +464,7 @@ fn full_app_loss_facts_fit_and_minimum_action_boundaries_stay_visible() {
                                 unit: egui::MouseWheelUnit::Point,
                                 delta: egui::vec2(0.0, -16.0),
                                 modifiers: egui::Modifiers::NONE,
+                                source: egui::MouseWheelSource::Unknown,
                             },
                         ],
                     );
@@ -721,6 +722,7 @@ fn updater_tabs_stay_pinned_and_each_subview_retains_its_own_real_scroll_state()
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, -400.0),
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
         ],
     );
@@ -1536,12 +1538,14 @@ fn unavailable_live_observation_preserves_clicked_checkbox_scroll_and_button_geo
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::Vec2::ZERO,
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
             egui::Event::MouseWheel {
                 phase: egui::TouchPhase::Move,
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, -scroll),
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
         ],
     );
@@ -1554,6 +1558,7 @@ fn unavailable_live_observation_preserves_clicked_checkbox_scroll_and_button_geo
             unit: egui::MouseWheelUnit::Point,
             delta: egui::Vec2::ZERO,
             modifiers: egui::Modifiers::NONE,
+            source: egui::MouseWheelSource::Unknown,
         }],
     );
     let (_, _, offset, inner) = app.firmware_ui.updater.detail_scroll.unwrap();

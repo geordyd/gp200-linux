@@ -321,6 +321,9 @@ pub struct StudioApp {
     screenshot_frames: usize,
     screenshot_asset_settled: Option<Instant>,
     screenshot_requested: bool,
+    /// Filled by the egui screenshot callback once the integration has read
+    /// the rendered pixels (egui 0.37 replaced `Event::Screenshot`).
+    screenshot_pixels: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>,
 }
 #[derive(Clone)]
 enum PendingSwitch {
@@ -624,6 +627,7 @@ impl StudioApp {
             screenshot_frames: 0,
             screenshot_asset_settled: None,
             screenshot_requested: false,
+            screenshot_pixels: Default::default(),
         }
     }
     pub fn firmware_coordinator_view(&self) -> FirmwareCoordinatorView {
@@ -1972,19 +1976,21 @@ impl eframe::App for StudioApp {
                     .as_ref()
                     .is_none_or(|settled| settled.elapsed() >= Duration::from_millis(300))
             {
-                ui.ctx()
-                    .send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+                let slot = self.screenshot_pixels.clone();
+                let repaint = ui.ctx().clone();
+                ui.ctx().request_screenshot(move |image| {
+                    *slot
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(image);
+                    repaint.request_repaint();
+                });
                 self.screenshot_requested = true;
             }
-            let pixels = ui.ctx().input(|input| {
-                input.events.iter().find_map(|event| {
-                    if let egui::Event::Screenshot { image, .. } = event {
-                        Some(image.clone())
-                    } else {
-                        None
-                    }
-                })
-            });
+            let pixels = self
+                .screenshot_pixels
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             if let Some(pixels) = pixels
                 && let Some(path) = self.screenshot_path.take()
             {
@@ -2148,7 +2154,7 @@ mod tests {
             let mut app = app();
             app.screenshot_path = Some("/unused-native-qa.png".into());
             let context = egui::Context::default();
-            let animation = egui::Id::new("floating-scrollbar");
+            let animation = egui::Id::unique("floating-scrollbar");
             for (index, target) in [false, true, false, true].into_iter().enumerate() {
                 let preference = if index % 2 == 0 {
                     ThemePreference::Light

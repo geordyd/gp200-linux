@@ -694,7 +694,7 @@ impl StudioApp {
         #[cfg(not(all(feature = "firmware-linux-completion", target_os = "linux")))]
         let title = "Updater work is still active";
         egui::Window::new(title)
-            .id(egui::Id::new("firmware-close-notice"))
+            .id(egui::Id::unique("firmware-close-notice"))
             .collapsible(false).resizable(false).default_width(420.0)
             .show(ctx, |ui| {
                 #[cfg(all(feature = "firmware-linux-completion", target_os = "linux"))]
