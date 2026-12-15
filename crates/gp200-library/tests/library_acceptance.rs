@@ -197,7 +197,7 @@ fn orphan_blobs_and_unpublished_manifest_do_not_change_committed_library() {
     // Model a process dying after a blob fsync but before manifest publication.
     fs::write(
         root.child("blobs")
-            .join(format!("{:x}", Sha256::digest(b"orphan"))),
+            .join(gp200_domain::hex_lower(Sha256::digest(b"orphan"))),
         b"orphan",
     )
     .unwrap();

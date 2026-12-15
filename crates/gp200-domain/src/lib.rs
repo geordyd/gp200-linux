@@ -46,3 +46,17 @@ pub use preferences::*;
 pub use recovery::*;
 pub use services::*;
 pub use snapshot::*;
+
+/// Lowercase hexadecimal encoding of a byte slice, such as a SHA-256 digest.
+///
+/// `sha2` 0.11 digests no longer implement `LowerHex`, so `format!("{:x}", ..)`
+/// is replaced by this helper; the output is identical.
+pub fn hex_lower(bytes: impl AsRef<[u8]>) -> String {
+    use std::fmt::Write as _;
+    let bytes = bytes.as_ref();
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}

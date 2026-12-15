@@ -75,7 +75,7 @@ fn synthetic_mode2(carrier: &[u8]) -> Vec<u8> {
 }
 fn sha256(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 fn inspect_path(temp: &Temp, path: &Path) -> Value {
     let bytes = fs::read(path).unwrap();

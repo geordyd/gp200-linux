@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::PathBuf, sync::Arc};
 
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 struct Temp(PathBuf);

@@ -87,7 +87,7 @@ fn input_command(temp: &Temp, command: &str, action: &str, path: &Path) -> Outpu
     ])
 }
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 #[test]

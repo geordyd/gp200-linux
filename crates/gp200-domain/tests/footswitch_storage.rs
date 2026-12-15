@@ -19,7 +19,7 @@ fn manifest() -> Value {
 fn checked(file: &Value) -> Vec<u8> {
     let bytes = fs::read(root().join(file["path"].as_str().unwrap())).unwrap();
     assert_eq!(
-        format!("{:x}", Sha256::digest(&bytes)),
+        gp200_domain::hex_lower(Sha256::digest(&bytes)),
         file["sha256"].as_str().unwrap()
     );
     bytes
