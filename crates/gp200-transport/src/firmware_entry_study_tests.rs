@@ -447,7 +447,7 @@ fn final_native_callback_after_durable_work_rechecks_deadline_stop_reader_and_ex
         // Deliberately age the audit clock: the post-write observation must
         // still wait its full window from the actual callback, not audit open.
         audit.origin = Instant::now() - Duration::from_secs(10);
-        let expiry = (case == "expired-during-reread").then(|| {
+        let arm_expiry = |audit: &mut EntryAudit| {
             let native = Arc::get_mut(audit.native.as_mut().unwrap()).unwrap();
             native.approved = Instant::now();
             native.deadline = Duration::from_millis(100);
@@ -455,20 +455,48 @@ fn final_native_callback_after_durable_work_rechecks_deadline_stop_reader_and_ex
                 ScopedRereadExpiry::new(native.approved, native.deadline, ExpiryBoundary::Native);
             assert!(native.approved.elapsed() < native.deadline);
             expiry
-        });
-        let observed = audit.invoke_native(
-            0,
-            &receiver.sink,
-            || reader.live_for_entry_fixture(),
-            || {
-                calls.set(calls.get() + 1);
-                match case {
-                    "partial-return" => Ok(3usize),
-                    "unknown-return" => Err("actual mock unknown return"),
-                    _ => Ok(22usize),
+        };
+        let mut expiry = (case == "expired-during-reread").then(|| arm_expiry(&mut audit));
+        let invoked = matches!(case, "healthy" | "partial-return" | "unknown-return");
+        let mut contended = 0;
+        let observed = loop {
+            let observed = audit.invoke_native(
+                0,
+                &receiver.sink,
+                || reader.live_for_entry_fixture(),
+                || {
+                    calls.set(calls.get() + 1);
+                    match case {
+                        "partial-return" => Ok(3usize),
+                        "unknown-return" => Err("actual mock unknown return"),
+                        _ => Ok(22usize),
+                    }
+                },
+            );
+            // The passive sysfs worker holds the state lock across every
+            // fsync'd sample (each 50 ms) and the final fence never waits for
+            // it, so on a slow disk the invocation can land inside that window
+            // and be denied before the callback or the native expiry pause.
+            // That fail-closed denial is the contract (see the "passive-lock"
+            // case); every other case retries only that exact, callback-free
+            // denial, re-arming its expiry pause when it has one.
+            if case != "passive-lock"
+                && calls.get() == 0
+                && contended < 100
+                && observed
+                    .as_ref()
+                    .is_err_and(|e| e.message == "Final passive state unavailable")
+            {
+                contended += 1;
+                std::thread::sleep(Duration::from_millis(5));
+                // Drop the unconsumed scope first: its Drop restores the slot.
+                if expiry.take().is_some() {
+                    expiry = Some(arm_expiry(&mut audit));
                 }
-            },
-        );
+                continue;
+            }
+            break observed;
+        };
         if let Some(expiry) = expiry.as_ref() {
             expiry.assert_consumed_after_reread();
             assert!(observed.as_ref().unwrap_err().message.contains(
@@ -477,7 +505,6 @@ fn final_native_callback_after_durable_work_rechecks_deadline_stop_reader_and_ex
             let native = audit.native.as_ref().unwrap();
             assert!(native.approved.elapsed() >= native.deadline);
         }
-        let invoked = matches!(case, "healthy" | "partial-return" | "unknown-return");
         if invoked {
             let expected = match case {
                 "partial-return" => Ok(3usize),
