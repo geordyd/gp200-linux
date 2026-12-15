@@ -461,7 +461,7 @@ fn journal_batch_filesystem_faults_keep_original_prefix_and_poison_all_future_co
 }
 #[test]
 fn journal_batch_between_group_private_file_mutations_are_rejected() {
-    use std::os::unix::fs::FileExt;
+    use std::os::unix::fs::{FileExt, MetadataExt};
     for mutation in 0..5 {
         let temp = Temp::new();
         let mut journal = CompletionJournal::start(
@@ -480,11 +480,26 @@ fn journal_batch_between_group_private_file_mutations_are_rejected() {
                     .write(true)
                     .open(journal.path())
                     .unwrap();
-                let prior_modified = file.metadata().unwrap().modified().unwrap();
-                file.write_all_at(b"X", 0).unwrap();
+                let prior = file.metadata().unwrap();
+                let prior_modified = prior.modified().unwrap();
+                let prior_changed = (prior.ctime(), prior.ctime_nsec());
+                // mtime is restored, so only ctime can reveal this edit. Kernel
+                // timestamps are coarse (one clock tick): make the edit land in
+                // a later tick than the append, as any real external edit would.
+                for _ in 0..1000 {
+                    file.write_all_at(b"X", 0).unwrap();
+                    file.set_times(std::fs::FileTimes::new().set_modified(prior_modified))
+                        .unwrap();
+                    let now = file.metadata().unwrap();
+                    if (now.ctime(), now.ctime_nsec()) != prior_changed {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                let now = file.metadata().unwrap();
+                assert_ne!((now.ctime(), now.ctime_nsec()), prior_changed);
+                assert_eq!(now.modified().unwrap(), prior_modified);
                 file.sync_all().unwrap();
-                file.set_times(std::fs::FileTimes::new().set_modified(prior_modified))
-                    .unwrap();
             }
             1 => std::fs::set_permissions(journal.path(), std::fs::Permissions::from_mode(0o644))
                 .unwrap(),
@@ -833,7 +848,23 @@ fn same_length_external_journal_edit_invalidates_a_next_checkpoint() {
         .write(true)
         .open(journal.path())
         .unwrap();
-    file.write_all_at(b"X", 0).unwrap();
+    // The append-side check sees a same-length edit only through mtime/ctime.
+    // Kernel file timestamps are coarse (one clock tick), so an edit in the
+    // same tick as the header append is indistinguishable. Make the external
+    // edit land in a later tick, as any real external edit would.
+    let stamp = |m: &std::fs::Metadata| {
+        use std::os::unix::fs::MetadataExt;
+        (m.mtime(), m.mtime_nsec(), m.ctime(), m.ctime_nsec())
+    };
+    let original = stamp(&file.metadata().unwrap());
+    for _ in 0..1000 {
+        file.write_all_at(b"X", 0).unwrap();
+        if stamp(&file.metadata().unwrap()) != original {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_ne!(stamp(&file.metadata().unwrap()), original);
     file.sync_all().unwrap();
     journal
         .checkpoint(0, "query".into(), vec![0xf0, 0x7e, 0x48, 1, 0xf7])
