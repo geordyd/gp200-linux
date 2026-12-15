@@ -573,6 +573,62 @@ fn firmware_coordinator_conditional_observation_cannot_hide_actual_cancel_or_adj
     }
 }
 
+fn return_reviewed_capture_fixture(app: &mut StudioApp, log: &Mutex<Log>) {
+    let mut before = {
+        let view = app.firmware_coordinator_view();
+        (view.diagnostics.len(), view.omitted_diagnostics)
+    };
+    let original_counts = {
+        let log = log.lock().unwrap();
+        (log.opens, log.closes, log.offers)
+    };
+    for _ in 0..10 {
+        app.return_from_firmware_preparation().unwrap();
+        assert!(app.firmware_close_blocked());
+        until(app, |a| {
+            matches!(
+                a.firmware_coordinator_view().phase,
+                FirmwareCoordinatorPhase::Idle
+                    | FirmwareCoordinatorPhase::RecoveryRequired
+                    | FirmwareCoordinatorPhase::ReadOnlyReview
+            )
+        });
+        let view = app.firmware_coordinator_view();
+        if view.phase != FirmwareCoordinatorPhase::ReadOnlyReview {
+            assert_eq!(
+                view.phase,
+                FirmwareCoordinatorPhase::Idle,
+                "{:?}",
+                view.diagnostics
+            );
+            return;
+        }
+        let fresh = view.diagnostics.get(before.0..).unwrap_or_default();
+        assert!(
+            view.omitted_diagnostics == before.1
+                && !fresh.is_empty()
+                && fresh.iter().all(|reason| matches!(
+                    reason.as_str(),
+                    "Admission gate unavailable" | "Capture route gate unavailable"
+                )),
+            "only freshly acknowledged zero-offer contention may be retried: {fresh:?}"
+        );
+        assert!(app.firmware_coordinator.retirement.is_none());
+        assert!(app.firmware_coordinator.restoration.is_none());
+        assert!(app.firmware_coordinator.retained_store.is_none());
+        let counts = {
+            let log = log.lock().unwrap();
+            (log.opens, log.closes, log.offers)
+        };
+        assert_eq!(counts, original_counts);
+        before = (view.diagnostics.len(), view.omitted_diagnostics);
+        // Deliberate test-fixture retry after an acknowledged refusal; the
+        // application still requires an explicit user action to request again.
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    panic!("reviewed capture fixture remained contended before store transfer");
+}
+
 #[test]
 fn firmware_coordinator_genuine_capture_publish_revalidate_accept_and_same_store_return_reconnect()
 {
@@ -654,12 +710,7 @@ fn firmware_coordinator_genuine_capture_publish_revalidate_accept_and_same_store
     });
     assert!(app.firmware_coordinator_view().preparation.is_none());
     std::fs::write(&archive, original).unwrap();
-    app.return_from_firmware_preparation().unwrap();
-    assert!(app.firmware_close_blocked());
-    until(&mut app, |a| {
-        a.firmware_coordinator_view().phase == FirmwareCoordinatorPhase::Idle
-            || a.firmware_coordinator_view().phase == FirmwareCoordinatorPhase::RecoveryRequired
-    });
+    return_reviewed_capture_fixture(&mut app, &log);
     assert_eq!(
         app.firmware_coordinator_view().phase,
         FirmwareCoordinatorPhase::Idle,
@@ -689,10 +740,7 @@ fn firmware_coordinator_genuine_capture_publish_revalidate_accept_and_same_store
         app.firmware_coordinator_view().phase,
         FirmwareCoordinatorPhase::ReadOnlyReview
     );
-    app.return_from_firmware_preparation().unwrap();
-    until(&mut app, |a| {
-        a.firmware_coordinator_view().phase == FirmwareCoordinatorPhase::Idle
-    });
+    return_reviewed_capture_fixture(&mut app, &log);
 }
 #[test]
 fn firmware_coordinator_original_never_offered_connect_discover_are_settled_before_seal() {
@@ -4283,24 +4331,50 @@ fn settled_completion_host_close_rejects_stale_kind_source_original_root_outcome
     // Direct re-acceptance of even identical DTO/store is not a consumed owner
     // event and must revoke the old proof. Re-retire and return that exact store.
     let closed_outcome = app.firmware_coordinator.completion_outcome.clone().unwrap();
+    let view = app.firmware_coordinator_view();
+    let mut before = (view.diagnostics.len(), view.omitted_diagnostics);
+    let mut contention_retries = 0;
     app.firmware_coordinator
         .begin_retirement(StorePurpose::Recovery)
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
     while app.firmware_coordinator.retirement.is_none() {
+        // Native frames do not busy-poll this nonblocking admission mutex.
+        std::thread::sleep(Duration::from_millis(1));
         app.firmware_coordinator.poll_runtime(&mut app.controller);
-        assert!(
-            app.firmware_coordinator.retirement.is_some()
-                || app.firmware_coordinator.runtime_request.is_some(),
-            "retirement was rejected: {:?}",
-            app.firmware_coordinator_view()
-        );
+        if app.firmware_coordinator.retirement.is_none()
+            && app.firmware_coordinator.runtime_request.is_none()
+        {
+            let view = app.firmware_coordinator_view();
+            let fresh = view.diagnostics.get(before.0..).unwrap_or_default();
+            assert_eq!(view.phase, FirmwareCoordinatorPhase::ReadOnlyReview);
+            assert!(
+                contention_retries < 10
+                    && view.omitted_diagnostics == before.1
+                    && !fresh.is_empty()
+                    && fresh.iter().all(|reason| matches!(
+                        reason.as_str(),
+                        "Admission gate unavailable" | "Capture route gate unavailable"
+                    )),
+                "only freshly acknowledged mutex contention may be retried: {fresh:?}"
+            );
+            assert!(app.firmware_coordinator.restoration.is_none());
+            assert!(app.firmware_coordinator.retained_store.is_none());
+            assert_eq!(log.lock().unwrap().opens, opens);
+            assert_eq!(log.lock().unwrap().offers, offers);
+            before = (view.diagnostics.len(), view.omitted_diagnostics);
+            contention_retries += 1;
+            // Test fixture only: deliberately reissue an acknowledged request
+            // before store transfer. Production admission never retries itself.
+            app.firmware_coordinator
+                .begin_retirement(StorePurpose::Recovery)
+                .unwrap();
+        }
         assert!(
             Instant::now() < deadline,
             "retirement reply missing: {:?}",
             app.firmware_coordinator_view()
         );
-        std::thread::yield_now();
     }
     let store = loop {
         if let Some(result) = app
@@ -4313,7 +4387,7 @@ fn settled_completion_host_close_rejects_stale_kind_source_original_root_outcome
             break result.unwrap();
         }
         assert!(Instant::now() < deadline);
-        std::thread::yield_now();
+        std::thread::sleep(Duration::from_millis(1));
     };
     app.firmware_coordinator.retirement = None;
     app.services.retire_library_clients();
