@@ -39,7 +39,7 @@ impl StudioApp {
         let mut recover = false;
         let mut discard = false;
         let mut close_review = false;
-        egui::Window::new(crate::localization::text("Recover previous session"))
+        egui::Window::new(crate::localization::text("Recover previous session")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .open(&mut open).collapsible(false).resizable(true)
             .default_width(600.0).default_height(390.0)
             .show(ctx, |ui| {

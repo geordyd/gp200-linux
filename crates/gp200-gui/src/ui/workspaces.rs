@@ -73,67 +73,70 @@ impl StudioApp {
             });
         }
         let palette = Palette::for_context(ui.ctx());
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(16.0, 16.0);
-            for entry in entries {
-                let selected = self.selected_library.as_ref() == Some(&entry.id);
-                egui::Frame::new()
-                    .fill(if selected {
-                        palette.selected
-                    } else {
-                        palette.surface
-                    })
-                    .stroke(egui::Stroke::new(
-                        if selected { 2.0 } else { 1.0 },
-                        if selected {
-                            palette.accent
+        let columns = (((ui.available_width() + 16.0) / 316.0).floor() as usize).max(1);
+        for row in entries.chunks(columns) {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(16.0, 16.0);
+                for entry in row {
+                    let selected = self.selected_library.as_ref() == Some(&entry.id);
+                    egui::Frame::new()
+                        .fill(if selected {
+                            palette.selected
                         } else {
-                            palette.rule
-                        },
-                    ))
-                    .corner_radius(egui::CornerRadius::same(12))
-                    .inner_margin(egui::Margin::same(16))
-                    .show(ui, |ui| {
-                        ui.set_width(250.0);
-                        ui.set_min_height(84.0);
-                        ui.vertical(|ui| {
-                            if ui
-                                .selectable_label(
-                                    selected,
-                                    RichText::new(&entry.metadata.name).size(16.0).strong(),
-                                )
-                                .clicked()
-                            {
-                                self.selected_library = Some(entry.id.clone());
-                                self.library_metadata = entry.metadata.clone();
-                                self.library_tags = entry.metadata.tags.join(", ");
-                                let intent = self.local_intent();
-                                self.send(UiIntent::Library(LibraryCommand::ListVersions {
-                                    intent,
-                                    library: entry.id.clone(),
-                                }));
-                            }
-                            ui.label(
-                                RichText::new(std::format!("{} versions", entry.version_count))
-                                    .small()
-                                    .color(palette.muted),
-                            );
-                            ui.horizontal_wrapped(|ui| {
-                                for tag in &entry.metadata.tags {
-                                    crate::theme::chip(ui, tag, palette.accent);
+                            palette.surface
+                        })
+                        .stroke(egui::Stroke::new(
+                            if selected { 2.0 } else { 1.0 },
+                            if selected {
+                                palette.accent
+                            } else {
+                                palette.rule
+                            },
+                        ))
+                        .corner_radius(egui::CornerRadius::same(12))
+                        .inner_margin(egui::Margin::same(16))
+                        .show(ui, |ui| {
+                            ui.set_width(250.0);
+                            ui.set_min_height(84.0);
+                            ui.vertical(|ui| {
+                                if ui
+                                    .selectable_label(
+                                        selected,
+                                        RichText::new(&entry.metadata.name).size(16.0).strong(),
+                                    )
+                                    .clicked()
+                                {
+                                    self.selected_library = Some(entry.id.clone());
+                                    self.library_metadata = entry.metadata.clone();
+                                    self.library_tags = entry.metadata.tags.join(", ");
+                                    let intent = self.local_intent();
+                                    self.send(UiIntent::Library(LibraryCommand::ListVersions {
+                                        intent,
+                                        library: entry.id.clone(),
+                                    }));
+                                }
+                                ui.label(
+                                    RichText::new(std::format!("{} versions", entry.version_count))
+                                        .small()
+                                        .color(palette.muted),
+                                );
+                                ui.horizontal_wrapped(|ui| {
+                                    for tag in &entry.metadata.tags {
+                                        crate::theme::chip(ui, tag, palette.accent);
+                                    }
+                                });
+                                ui.add_space(4.0);
+                                if ui.button(crate::localization::text("Open draft")).clicked() {
+                                    self.request_switch(crate::PendingSwitch::Library(
+                                        entry.latest_version.clone(),
+                                    ));
+                                    self.send(UiIntent::Navigate(ViewId::Editor));
                                 }
                             });
-                            ui.add_space(4.0);
-                            if ui.button(crate::localization::text("Open draft")).clicked() {
-                                self.request_switch(crate::PendingSwitch::Library(
-                                    entry.latest_version.clone(),
-                                ));
-                                self.send(UiIntent::Navigate(ViewId::Editor));
-                            }
                         });
-                    });
-            }
-        });
+                }
+            });
+        }
         if let Some(library) = self.selected_library.clone() {
             section(ui, crate::localization::text("Local preset details"));
             ui.horizontal(|ui| {

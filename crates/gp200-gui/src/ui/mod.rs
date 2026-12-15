@@ -506,7 +506,7 @@ impl StudioApp {
         }
         if self.connect_dialog {
             let mut open = true;
-            egui::Window::new(crate::localization::text("Connect GP-200")).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(crate::localization::text("Connect GP-200")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
                 ui.label(crate::localization::text("Connect the pedal by USB in Normal mode. USB audio access is separate from MIDI editing.")); ui.add_space(8.0);
                 let ports = self.controller.state().ports.clone();
                 if ports.is_empty() { ui.label(crate::localization::text("No matching MIDI port yet. Check the USB cable and Normal USB mode.")); }
@@ -520,7 +520,7 @@ if ui.add_enabled(!ports.is_empty(),egui::Button::new(crate::localization::text(
         }
         if self.save_review {
             let mut open = true;
-            egui::Window::new(crate::localization::text("Save to pedal slot")).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(crate::localization::text("Save to pedal slot")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
                 ui.label(crate::localization::text("Saving replaces one stored preset. Capture to library keeps a separate local version."));
                 ui.add(egui::DragValue::new(&mut self.save_slot).range(0..=255).prefix(crate::localization::text("Destination slot ")));
                 if let Some(document) = self.controller.active_document() { ui.label(std::format!("Preset: {}",document.draft.view.display_name())); ui.label(std::format!("{} modules, {} local history steps",document.draft.view.modules.len(),document.undo.past.len())); }
