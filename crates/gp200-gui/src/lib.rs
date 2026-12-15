@@ -228,6 +228,9 @@ impl LaunchOptions {
             )
             .into());
         }
+        if options.qa_seed_library > 0 && !options.demo {
+            return Err("--qa-seed-library writes demo entries and requires --demo".into());
+        }
         if options.scan_bank && !options.demo && !options.connect {
             return Err("--scan-bank requires --demo or --connect".into());
         }
@@ -1485,6 +1488,12 @@ impl StudioApp {
     }
     fn advance_workflows(&mut self) {
         if self.qa_seed_library > 0
+            && self
+                .controller
+                .state()
+                .identity
+                .as_ref()
+                .is_some_and(|identity| identity.mode == BackendMode::Simulator)
             && self.controller.state().connection == ConnectionState::Ready
             && self.controller.active_document_id().is_some()
             && self.services.workflow_available()
