@@ -433,9 +433,13 @@ impl MidiSession for Session {
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
+        // Tests run in parallel threads and the clock can return the same
+        // nanosecond twice, so a per-process sequence keeps names unique.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
         let p = std::env::temp_dir().join(format!(
-            "gp200-T-{}-{}",
+            "gp200-T-{}-{}-{}",
             std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
