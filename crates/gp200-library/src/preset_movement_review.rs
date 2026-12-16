@@ -505,7 +505,7 @@ fn movement_archive_hash(path: &Path) -> Result<ContentHash, ServiceError> {
         }
         sha.update(&buffer[..read]);
     }
-    ContentHash::new(format!("{:x}", sha.finalize()))
+    ContentHash::new(gp200_domain::hex_lower(sha.finalize()))
 }
 
 fn conflict(message: impl Into<String>) -> ServiceError {

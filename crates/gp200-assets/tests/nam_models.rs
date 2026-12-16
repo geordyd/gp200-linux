@@ -115,7 +115,7 @@ fn wavenet_and_sequential_match_independent_pinned_upstream_in_both_modes() {
         let original = bytes(&format!("{name}.nam"));
         let reference = fixture(&format!("{name}-reference.json"));
         assert_eq!(
-            format!("{:x}", Sha256::digest(&original)),
+            gp200_domain::hex_lower(Sha256::digest(&original)),
             reference["source_sha256"].as_str().unwrap()
         );
         assert!(

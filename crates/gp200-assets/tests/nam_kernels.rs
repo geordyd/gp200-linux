@@ -43,7 +43,7 @@ fn convnet_linear_and_slimmed_sizes_match_independent_upstream() {
         let reference: Value =
             serde_json::from_slice(&bytes(&format!("{name}-kernel-reference.json"))).unwrap();
         assert_eq!(
-            format!("{:x}", Sha256::digest(&source)),
+            gp200_domain::hex_lower(Sha256::digest(&source)),
             reference["source_sha256"].as_str().unwrap()
         );
         let info = inspect_nam(&source).unwrap();

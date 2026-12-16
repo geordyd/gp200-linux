@@ -141,27 +141,24 @@ fn owned_fixture_hashes_and_all_256_raw_slots_are_exact() {
         serde_json::from_str(include_str!("../../../tests/fixtures/sim/manifest.json")).unwrap();
     let bank = include_bytes!("../../../tests/fixtures/sim/gp200-bank.bin");
     assert_eq!(
-        format!("{:x}", Sha256::digest(bank)),
+        gp200_domain::hex_lower(Sha256::digest(bank)),
         manifest["bank_sha256"].as_str().unwrap()
     );
     let mut pedal = SimulatedPedal::captured();
     let current = pedal.current().clone();
     assert_eq!(
-        format!("{:x}", Sha256::digest(current.payload())),
+        gp200_domain::hex_lower(Sha256::digest(current.payload())),
         manifest["current_sha256"].as_str().unwrap()
     );
     assert_eq!(
-        format!(
-            "{:x}",
-            Sha256::digest(include_bytes!(
-                "../../../tests/fixtures/sim/device-cleared.payload.bin"
-            ))
-        ),
+        gp200_domain::hex_lower(Sha256::digest(include_bytes!(
+            "../../../tests/fixtures/sim/device-cleared.payload.bin"
+        ))),
         manifest["device_clear"]["sha256"].as_str().unwrap()
     );
     for (slot, payload) in bank.as_chunks::<1176>().0.iter().enumerate() {
         assert_eq!(
-            format!("{:x}", Sha256::digest(payload)),
+            gp200_domain::hex_lower(Sha256::digest(payload)),
             manifest["slots"][slot]["sha256"].as_str().unwrap()
         );
         let reply = decode(&transact(

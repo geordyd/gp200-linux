@@ -84,7 +84,7 @@ impl StudioApp {
         ui.heading(crate::localization::text(
             "Help and application information",
         ));
-        ui.horizontal_wrapped(|ui| {
+        crate::theme::segmented(ui, |ui| {
             for (topic, label) in HelpTopic::ALL {
                 ui.selectable_value(
                     &mut self.help_topic,
@@ -97,14 +97,14 @@ impl StudioApp {
         let width = ui.available_width().min(860.0);
         ui.scope(|ui| {
             ui.set_max_width(width);
-            match self.help_topic {
+            crate::theme::card(ui, |ui| match self.help_topic {
                 HelpTopic::Start => self.help_start(ui),
                 HelpTopic::Editing => self.help_editing(ui),
                 HelpTopic::Backups => self.help_backups(ui),
                 HelpTopic::Assets => self.help_assets(ui),
                 HelpTopic::Troubleshooting => self.help_troubleshooting(ui),
                 HelpTopic::About => self.help_about(ui),
-            }
+            });
         });
     }
     fn help_start(&mut self, ui: &mut egui::Ui) {

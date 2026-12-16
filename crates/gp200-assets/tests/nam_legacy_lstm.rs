@@ -124,7 +124,7 @@ fn unchanged_author_0_5_2_model_matches_exact_pinned_core() {
     let reference = reference();
     let profile = &reference["author_profile"];
     assert_eq!(
-        format!("{:x}", Sha256::digest(&source)),
+        gp200_domain::hex_lower(Sha256::digest(&source)),
         profile["source_sha256"].as_str().unwrap()
     );
     let info = inspect_nam(&source).unwrap();

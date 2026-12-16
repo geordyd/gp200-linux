@@ -528,7 +528,7 @@ fn verify_written_zip(raw: &[u8], expected: &BTreeMap<String, &[u8]>) -> Result<
     let mut names = BTreeSet::new();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(invalid)?;
-        let name = entry.name().to_owned();
+        let name = entry.name().map_err(invalid)?.into_owned();
         let expected_bytes = expected
             .get(&name)
             .ok_or_else(|| invalid("Unexpected IR ZIP entry"))?;

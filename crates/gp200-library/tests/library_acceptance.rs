@@ -96,7 +96,7 @@ fn rewrite_zip(source: &Path, destination: &Path, mut modify: impl FnMut(&str, &
     let mut writer = ZipWriter::new(File::create(destination).unwrap());
     for index in 0..reader.len() {
         let mut entry = reader.by_index(index).unwrap();
-        let name = entry.name().to_owned();
+        let name = entry.name().unwrap().into_owned();
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes).unwrap();
         modify(&name, &mut bytes);
@@ -197,7 +197,7 @@ fn orphan_blobs_and_unpublished_manifest_do_not_change_committed_library() {
     // Model a process dying after a blob fsync but before manifest publication.
     fs::write(
         root.child("blobs")
-            .join(format!("{:x}", Sha256::digest(b"orphan"))),
+            .join(gp200_domain::hex_lower(Sha256::digest(b"orphan"))),
         b"orphan",
     )
     .unwrap();

@@ -439,11 +439,13 @@ fn full_app_loss_facts_fit_and_minimum_action_boundaries_stay_visible() {
                 "Minimum action must be pinned visibly above the scroll region: {scene}, {b:?}, {detail:?}"
             );
             let status = &app.firmware_ui.updater.preview.as_ref().unwrap().status;
+            // The status is rendered once pinned and once in the detail body;
+            // the pinned copy is the topmost one.
             let b = tree
                 .values()
-                .find(|node| accessible_name(&tree, node) == *status && node.bounds().is_some())
-                .unwrap()
-                .bounds()
+                .filter(|node| accessible_name(&tree, node) == *status && node.bounds().is_some())
+                .map(|node| node.bounds().unwrap())
+                .min_by(|a, b| a.y0.total_cmp(&b.y0))
                 .unwrap();
             assert!(
                 b.y0 >= 0.0 && b.y1 <= f64::from(detail.min.y),
@@ -462,6 +464,7 @@ fn full_app_loss_facts_fit_and_minimum_action_boundaries_stay_visible() {
                                 unit: egui::MouseWheelUnit::Point,
                                 delta: egui::vec2(0.0, -16.0),
                                 modifiers: egui::Modifiers::NONE,
+                                source: egui::MouseWheelSource::Unknown,
                             },
                         ],
                     );
@@ -719,6 +722,7 @@ fn updater_tabs_stay_pinned_and_each_subview_retains_its_own_real_scroll_state()
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, -400.0),
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
         ],
     );
@@ -1534,12 +1538,14 @@ fn unavailable_live_observation_preserves_clicked_checkbox_scroll_and_button_geo
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::Vec2::ZERO,
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
             egui::Event::MouseWheel {
                 phase: egui::TouchPhase::Move,
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, -scroll),
                 modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Unknown,
             },
         ],
     );
@@ -1552,6 +1558,7 @@ fn unavailable_live_observation_preserves_clicked_checkbox_scroll_and_button_geo
             unit: egui::MouseWheelUnit::Point,
             delta: egui::Vec2::ZERO,
             modifiers: egui::Modifiers::NONE,
+            source: egui::MouseWheelSource::Unknown,
         }],
     );
     let (_, _, offset, inner) = app.firmware_ui.updater.detail_scroll.unwrap();

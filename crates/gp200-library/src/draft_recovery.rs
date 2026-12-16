@@ -33,7 +33,7 @@ fn io(error: impl std::fmt::Display) -> ServiceError {
     ServiceError::new(ErrorKind::Io, format!("Draft recovery: {error}"))
 }
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 fn regular_if_present(path: &Path) -> Result<(), ServiceError> {
     match fs::symlink_metadata(path) {

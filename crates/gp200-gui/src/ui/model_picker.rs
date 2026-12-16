@@ -189,7 +189,7 @@ impl StudioApp {
             return;
         };
         let mut open = true;
-        egui::Window::new(std::format!("Choose {} model", self.selected_module.name()))
+        egui::Window::new(std::format!("Choose {} model", self.selected_module.name())).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .open(&mut open).default_width(660.0).default_height(520.0)
             .collapsible(false).show(ctx, |ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.catalog_search)

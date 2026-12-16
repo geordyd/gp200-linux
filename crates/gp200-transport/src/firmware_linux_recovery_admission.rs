@@ -1029,7 +1029,7 @@ fn scan_frames(
     if frames == 0 {
         return Err(bad("History has no complete frames"));
     }
-    Ok((format!("{:x}", hash.finalize()), frames))
+    Ok((gp200_domain::hex_lower(hash.finalize()), frames))
 }
 fn hash_prefix(file: &File, bytes: u64) -> Result<String, ServiceError> {
     let mut hash = Sha256::new();
@@ -1042,7 +1042,7 @@ fn hash_prefix(file: &File, bytes: u64) -> Result<String, ServiceError> {
         hash.update(&buffer[..length]);
         offset += length as u64;
     }
-    Ok(format!("{:x}", hash.finalize()))
+    Ok(gp200_domain::hex_lower(hash.finalize()))
 }
 
 fn plain_absolute(path: &Path) -> Result<(), ServiceError> {
