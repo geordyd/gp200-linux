@@ -134,7 +134,7 @@ pub(crate) fn invalid(error: impl std::fmt::Display) -> ServiceError {
     ServiceError::invalid(error.to_string())
 }
 pub(crate) fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 pub(crate) fn valid_hash(hash: &str) -> bool {
     hash.len() == 64

@@ -139,10 +139,7 @@ fn loss_digest_covers_all_preimage_fields_and_is_not_approval() {
         );
         use sha2::{Digest, Sha256};
         assert_ne!(
-            format!(
-                "{:x}",
-                Sha256::digest(serde_json::to_vec(&changed).unwrap())
-            ),
+            gp200_domain::hex_lower(Sha256::digest(serde_json::to_vec(&changed).unwrap())),
             baseline,
             "{path}"
         );

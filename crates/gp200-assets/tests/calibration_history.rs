@@ -29,7 +29,7 @@ struct Fixture {
 }
 
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 fn recipe(manifest: &AssetManifest) -> ConversionRecipe {

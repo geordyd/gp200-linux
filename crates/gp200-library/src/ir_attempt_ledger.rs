@@ -941,7 +941,7 @@ impl<'a> IrAttemptLedger<'a> {
             boundaries.push((
                 offset,
                 previous.clone().expect("record hash"),
-                ContentHash::new(format!("{:x}", prefix_hash.clone().finalize()))?,
+                ContentHash::new(gp200_domain::hex_lower(prefix_hash.clone().finalize()))?,
             ));
             count += 1;
         }

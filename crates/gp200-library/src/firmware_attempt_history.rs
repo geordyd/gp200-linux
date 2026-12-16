@@ -375,7 +375,7 @@ fn hash_file(
     }
     Ok((
         source.identity,
-        ContentHash::new(format!("{:x}", hash.finalize()))?,
+        ContentHash::new(gp200_domain::hex_lower(hash.finalize()))?,
     ))
 }
 fn source_limit(path: &str) -> u64 {
@@ -751,7 +751,8 @@ pub(crate) fn export_attempt(
                 boundary("during-write")?;
             }
             source.recheck()?;
-            if count != pin.bytes || format!("{:x}", hash.finalize()) != pin.sha256.as_str() {
+            if count != pin.bytes || gp200_domain::hex_lower(hash.finalize()) != pin.sha256.as_str()
+            {
                 return Err(invalid("History streamed original differs"));
             }
         }
@@ -864,7 +865,7 @@ fn verify_export(
     if count != checked.identity.bytes {
         return Err(invalid("History archive length changed"));
     }
-    let hash = ContentHash::new(format!("{:x}", digest.finalize()))?;
+    let hash = ContentHash::new(gp200_domain::hex_lower(digest.finalize()))?;
     checked.file.seek(SeekFrom::Start(0)).map_err(io)?;
     let mut archive = ZipArchive::new(checked.file.try_clone().map_err(io)?).map_err(invalid)?;
     if archive.len() != detail.files.len() + 1 || archive.len() > FILES {
@@ -929,7 +930,7 @@ fn verify_export(
                 h.update(&buffer[..n]);
                 check_cancel(cancelled)?;
             }
-            if count != pin.bytes || format!("{:x}", h.finalize()) != pin.sha256.as_str() {
+            if count != pin.bytes || gp200_domain::hex_lower(h.finalize()) != pin.sha256.as_str() {
                 return Err(invalid(
                     "History independently reread original hash differs",
                 ));

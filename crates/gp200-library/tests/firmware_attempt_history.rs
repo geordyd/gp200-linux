@@ -132,7 +132,7 @@ fn frame(
     previous: Option<&[u8]>,
     entry: serde_json::Value,
 ) -> Vec<u8> {
-    let body=serde_json::to_vec(&json!({"schema":1,"attempt":id.as_str(),"sequence":sequence,"previous":previous.map(|p|format!("{:x}",Sha256::digest(p))),"entry":entry})).unwrap();
+    let body=serde_json::to_vec(&json!({"schema":1,"attempt":id.as_str(),"sequence":sequence,"previous":previous.map(|p|gp200_domain::hex_lower(Sha256::digest(p))),"entry":entry})).unwrap();
     let mut raw = b"GP2FWL01".to_vec();
     raw.extend_from_slice(&(body.len() as u32).to_le_bytes());
     raw.extend_from_slice(&Sha256::digest(&body));
@@ -154,7 +154,7 @@ fn fixture(store: &LibraryStore, lifecycle: bool, tail: bool) -> (FirmwareAttemp
             store
                 .root()
                 .join("blobs")
-                .join(format!("{:x}", Sha256::digest(raw))),
+                .join(gp200_domain::hex_lower(Sha256::digest(raw))),
             raw,
         )
         .unwrap();
@@ -263,7 +263,7 @@ fn independent_legacy_and_lifecycle_frames_export_whole_rejected_tail_and_no_aut
         let r = export(&mut c, &d, &destination).unwrap();
         assert!(!r.can_resume() && !r.permits_flash());
         assert_eq!(
-            format!("{:x}", Sha256::digest(fs::read(&destination).unwrap())),
+            gp200_domain::hex_lower(Sha256::digest(fs::read(&destination).unwrap())),
             r.archive_sha256.as_str()
         );
         let mut zip = zip::ZipArchive::new(fs::File::open(&destination).unwrap()).unwrap();

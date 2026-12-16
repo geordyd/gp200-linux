@@ -2165,7 +2165,7 @@ fn bounded_180_actual_owner_durable_journal_timing_probe() {
             "writes": 301,
             "accepted_blocks": 294,
             "verified_journal_frames": verified_frames,
-            "journal_sha256": format!("{:x}", journal_hash.finalize()),
+            "journal_sha256": gp200_domain::hex_lower(journal_hash.finalize()),
             "journal_record_counts": counts,
             "block_write_start_intervals": statistics_ns(&intervals),
             "write_return_to_drain_call": statistics_ns(&write_to_drain),
@@ -2511,7 +2511,7 @@ fn exact_retained_180_receiver_actual_owner_transfers_every_section_and_closes_a
         serde_json::json!({"kind":"full-180-fusion-candidate-acceptance", "physical_hardware":false,
         "image_sha256":crate::firmware_vendor_sequence::VENDOR_IMAGE_SHA256,
         "writes":wires.len(),"accepted_blocks":35_851,"verified_journal_frames":records.len(),
-        "ordered_tx_sha256":format!("{:x}",tx.finalize()),"successful_journal_commits":measured["successful_commits"],
+        "ordered_tx_sha256":gp200_domain::hex_lower(tx.finalize()),"successful_journal_commits":measured["successful_commits"],
         "removed_syncs_from_two_barrier_policy":35_847,"elapsed_ns":started.elapsed().as_nanos(),
         "host_costs":measured,"normal_reads_and_manual_version":"synthetic fixture proof only",
         "block_pair_retirements":platform.trace.lock().unwrap().pair_retirements})

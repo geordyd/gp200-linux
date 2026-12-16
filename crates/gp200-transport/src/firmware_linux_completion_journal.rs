@@ -288,7 +288,7 @@ impl JournalReceipt {
             || after.ctime_nsec() != before.ctime_nsec()
             || named_after.dev() != before.dev()
             || named_after.ino() != before.ino()
-            || format!("{:x}", hash.finalize()) != self.prefix_sha256
+            || gp200_domain::hex_lower(hash.finalize()) != self.prefix_sha256
         {
             return Err(bad("Live journal receipt prefix changed"));
         }
@@ -1087,7 +1087,7 @@ impl Writer {
         let receipt = JournalReceipt {
             run: self.run.clone(),
             sequence: self.sequence,
-            prefix_sha256: format!("{:x}", self.hash.clone().finalize()),
+            prefix_sha256: gp200_domain::hex_lower(self.hash.clone().finalize()),
             path: self.path.clone(),
             bytes: self.bytes,
         };

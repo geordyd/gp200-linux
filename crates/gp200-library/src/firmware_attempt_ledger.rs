@@ -480,7 +480,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
                 attempt: id.clone(),
                 records: 1,
                 bytes: frame.len() as u64,
-                prefix: format!("{:x}", prefix.clone().finalize()),
+                prefix: gp200_domain::hex_lower(prefix.clone().finalize()),
                 last_frame: digest(&frame),
             };
             self.publish_receipt(id, &receipt)?;
@@ -533,7 +533,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
         FirmwareLocalCheckpoint {
             attempt: id.clone(),
             sequence: a.records - 1,
-            prefix: format!("{:x}", a.prefix.clone().finalize()),
+            prefix: gp200_domain::hex_lower(a.prefix.clone().finalize()),
             bytes: a.bytes,
             action,
         }
@@ -910,7 +910,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
                 attempt: id.clone(),
                 records: a.records + 1,
                 bytes: a.bytes + frame.len() as u64,
-                prefix: format!("{:x}", a.prefix.clone().finalize()),
+                prefix: gp200_domain::hex_lower(a.prefix.clone().finalize()),
                 last_frame: digest(&frame),
             };
             self.publish_receipt(id, &receipt)?;
@@ -1150,7 +1150,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
             count += 1;
             previous = Some(hash);
         }
-        let prefix_sha256 = format!("{:x}", prefix.finalize());
+        let prefix_sha256 = gp200_domain::hex_lower(prefix.finalize());
         let raw_tail = if offset < meta.length {
             file.seek(SeekFrom::Start(offset)).map_err(io)?;
             let mut tail = Sha256::new();
@@ -1165,7 +1165,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
             Some(FirmwareBadTail {
                 offset,
                 bytes: meta.length - offset,
-                sha256: format!("{:x}", tail.finalize()),
+                sha256: gp200_domain::hex_lower(tail.finalize()),
             })
         } else {
             None
@@ -1459,7 +1459,7 @@ impl<'a> FirmwareAttemptLedger<'a> {
             copied += n as u64;
         }
         if copied != tail.bytes
-            || format!("{:x}", hash.finalize()) != tail.sha256
+            || gp200_domain::hex_lower(hash.finalize()) != tail.sha256
             || identity(&path)? != before
         {
             return Err(uncertain(
