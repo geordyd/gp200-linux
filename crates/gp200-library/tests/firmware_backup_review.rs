@@ -468,7 +468,7 @@ fn zip_entries(path: &std::path::Path) -> Vec<(String, Vec<u8>, u32)> {
     (0..archive.len())
         .map(|i| {
             let mut entry = archive.by_index(i).unwrap();
-            let name = entry.name().to_owned();
+            let name = entry.name().unwrap().into_owned();
             let mode = entry.unix_mode().unwrap_or(0o600);
             let mut bytes = vec![];
             entry.read_to_end(&mut bytes).unwrap();

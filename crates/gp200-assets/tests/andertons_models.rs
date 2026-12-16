@@ -9,7 +9,7 @@ fn root() -> PathBuf {
 }
 
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 fn floats(values: &Value) -> Vec<f32> {

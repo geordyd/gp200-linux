@@ -10,7 +10,7 @@ use gp200_library::*;
 
 impl StudioApp {
     pub(super) fn library(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
+        crate::theme::segmented(ui, |ui| {
             ui.selectable_value(
                 &mut self.library_workflow.tab,
                 LibraryTab::Presets,
@@ -35,9 +35,9 @@ impl StudioApp {
         ui.add_space(12.0);
         match self.library_workflow.tab {
             LibraryTab::Presets => self.preset_library(ui),
-            LibraryTab::Backups => self.device_backups(ui),
-            LibraryTab::Compare => self.compare_library_revisions(ui),
-            LibraryTab::Merge => self.selective_merge_workspace(ui),
+            LibraryTab::Backups => crate::theme::card(ui, |ui| self.device_backups(ui)),
+            LibraryTab::Compare => crate::theme::card(ui, |ui| self.compare_library_revisions(ui)),
+            LibraryTab::Merge => crate::theme::card(ui, |ui| self.selective_merge_workspace(ui)),
         }
     }
     fn device_backups(&mut self, ui: &mut egui::Ui) {

@@ -10,7 +10,7 @@ use std::{collections::BTreeMap, fs, path::PathBuf};
 const PROFILE: &str = "independent-namtoclo-42c07456-rust-nam-v1";
 
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 fn verify() -> Result<Value, Box<dyn std::error::Error>> {

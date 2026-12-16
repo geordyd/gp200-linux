@@ -37,7 +37,7 @@ impl EndpointIdentity {
         hash.update(self.subdevice.to_le_bytes());
         // Capture/playback share one duplex endpoint. A crossed route must
         // acquire every distinct endpoint and therefore cannot evade overlap.
-        format!("{:x}.lock", hash.finalize())
+        format!("{}.lock", gp200_domain::hex_lower(hash.finalize()))
     }
 }
 

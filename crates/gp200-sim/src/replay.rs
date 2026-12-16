@@ -380,7 +380,7 @@ impl ReplayManifest {
                     bytes,
                 });
             }
-            if exchange.response_sha256 != format!("{:x}", hash.finalize()) {
+            if exchange.response_sha256 != gp200_domain::hex_lower(hash.finalize()) {
                 return Err(ServiceError::invalid("Replay response SHA-256 mismatch"));
             }
             let captured = CapturedExchange {

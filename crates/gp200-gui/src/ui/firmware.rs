@@ -267,8 +267,12 @@ impl StudioApp {
             });
         #[cfg(test)]
         {
-            self.firmware_ui.updater.detail_scroll =
-                Some((page, detail.id, detail.state.offset, detail.inner_rect));
+            self.firmware_ui.updater.detail_scroll = Some((
+                page,
+                detail.id,
+                detail.state.unclamped_offset(),
+                detail.inner_rect,
+            ));
         }
         #[cfg(not(test))]
         let _ = detail;

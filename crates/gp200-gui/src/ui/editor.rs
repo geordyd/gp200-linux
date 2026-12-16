@@ -223,24 +223,33 @@ impl StudioApp {
                                 _ => crate::localization::text(crate::localization::text("Unknown state")),
                             }
                         );
-                        let button =
-                            egui::Button::new(RichText::new(text).size(12.0).color(palette.ink))
-                                .selected(selected)
-                                .fill(if selected {
-                                    palette.selected
-                                } else {
-                                    palette.surface
-                                })
-                                .stroke(egui::Stroke::new(
-                                    if selected { 2.0 } else { 1.0 },
-                                    if selected {
-                                        palette.accent
-                                    } else {
-                                        palette.rule
-                                    },
-                                ))
-                                .min_size(egui::vec2(72.0, 75.0));
-                        if ui.add(button).clicked() {
+                        let tone = Palette::module(module_id.name());
+                        let button = egui::Button::new(
+                            RichText::new(text).size(12.0).color(palette.ink),
+                        )
+                        .selected(selected)
+                        .fill(if selected {
+                            palette.selected
+                        } else {
+                            palette.raised
+                        })
+                        .stroke(egui::Stroke::new(
+                            if selected { 2.0 } else { 1.0 },
+                            if selected { tone } else { palette.rule },
+                        ))
+                        .corner_radius(egui::CornerRadius::same(12))
+                        .min_size(egui::vec2(104.0, 80.0));
+                        let response = ui.add(button);
+                        let bar = egui::Rect::from_min_size(
+                            response.rect.min + egui::vec2(10.0, 0.0),
+                            egui::vec2(response.rect.width() - 20.0, 4.0),
+                        );
+                        ui.painter().rect_filled(
+                            bar,
+                            egui::CornerRadius::same(2),
+                            if module.state_raw == 1 { tone } else { palette.track },
+                        );
+                        if response.clicked() {
                             self.selected_module = module_id;
                         }
                     }
@@ -260,7 +269,8 @@ impl StudioApp {
             .model_by_id(module.module.get(), module.model.0)
             .cloned();
         let palette = Palette::for_context(ui.ctx());
-        egui::Frame::new().fill(palette.surface).stroke(egui::Stroke::new(1.0,palette.rule)).inner_margin(18).show(ui,|ui| {
+        let tone = Palette::module(module.module.name());
+        egui::Frame::new().fill(palette.surface).stroke(egui::Stroke::new(1.0,palette.rule)).corner_radius(egui::CornerRadius::same(12)).inner_margin(20).show(ui,|ui| {
             ui.set_min_width((ui.available_width()-2.0).max(280.0));
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(module.module.name()).color(palette.muted));
@@ -271,8 +281,27 @@ impl StudioApp {
             if ui.add_enabled(module.state_raw <= 1,egui::Checkbox::new(&mut enabled,crate::localization::text("Effect enabled"))).changed() { self.edit(EditPatch::SetEnabled { module: module.module,enabled }); }
             if let Some(definition) = &definition {
                 if let Some(description) = definition.description() { ui.label(RichText::new(crate::localization::description(&definition.module, definition.code, description)).small().color(palette.muted)); }
-                ui.add_space(16.0);
-                for parameter in definition.parameters_in_display_order() { self.parameter(ui,&document.id,&module,definition,parameter,true); }
+                ui.add_space(12.0);
+                let values: Vec<f32> = module.parameters.iter().map(|bits| bits.as_f32()).collect();
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(16.0, 8.0);
+                    for parameter in definition.parameters_in_display_order().into_iter().filter(|parameter| parameter.numeric_bounds().is_some_and(|(low, high, _)| high > low)).take(6) {
+                        let Some((low, high, _)) = parameter.numeric_bounds() else { continue };
+                        let Some(raw) = values.get(usize::from(parameter.parameter_id)).copied() else { continue };
+                        let presentation = parameter.presentation(raw, &values);
+                        crate::theme::arc_knob(ui, (raw - low) / (high - low), tone, &crate::localization::value(&presentation.text), crate::localization::text(&parameter.name));
+                    }
+                });
+                ui.add_space(8.0);
+                ui.separator();
+                ui.label(RichText::new(crate::localization::text("Precise values")).small().color(palette.muted));
+                ui.add_space(4.0);
+                let parameters = definition.parameters_in_display_order();
+                ui.columns(2, |columns| {
+                    for (index, parameter) in parameters.into_iter().enumerate() {
+                        self.parameter(&mut columns[index % 2],&document.id,&module,definition,parameter,true);
+                    }
+                });
             } else { ui.label(crate::localization::text("This model has no catalog definition. Its original parameter bytes are retained.")); }
             ui.add_space(6.0);
             ui.horizontal(|ui| {

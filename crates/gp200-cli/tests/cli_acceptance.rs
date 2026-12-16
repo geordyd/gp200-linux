@@ -87,7 +87,7 @@ fn input_command(temp: &Temp, command: &str, action: &str, path: &Path) -> Outpu
     ])
 }
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 
 #[test]
@@ -407,7 +407,7 @@ fn zip_contents(path: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
         assert_eq!(file.unix_mode().unwrap() & 0o777, 0o600);
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes).unwrap();
-        entries.insert(file.name().to_owned(), bytes);
+        entries.insert(file.name().unwrap().into_owned(), bytes);
     }
     entries
 }

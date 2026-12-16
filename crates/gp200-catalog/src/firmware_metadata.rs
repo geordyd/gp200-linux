@@ -24,7 +24,7 @@ fn invalid<T>(message: &str) -> Result<T, CatalogError> {
     Err(CatalogError::Invalid(message.to_owned()))
 }
 fn hash_matches(bytes: &str, expected: &str) -> bool {
-    format!("{:x}", Sha256::digest(bytes.as_bytes())) == expected
+    gp200_domain::hex_lower(Sha256::digest(bytes.as_bytes())) == expected
 }
 
 #[derive(Debug)]

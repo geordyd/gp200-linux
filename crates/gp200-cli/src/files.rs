@@ -14,7 +14,7 @@ pub(crate) fn io(error: impl std::fmt::Display) -> ServiceError {
     ServiceError::new(ErrorKind::Io, error.to_string())
 }
 pub(crate) fn sha256(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    gp200_domain::hex_lower(Sha256::digest(bytes))
 }
 pub(crate) fn reject_links(path: &Path) -> Result<(), ServiceError> {
     let absolute = if path.is_absolute() {

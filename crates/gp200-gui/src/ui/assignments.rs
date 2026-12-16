@@ -250,7 +250,7 @@ fn render_widgets(
         ))
         .color(palette.muted),
     );
-    ui.horizontal_wrapped(|ui| {
+    crate::theme::segmented(ui, |ui| {
         for (tab, label) in [
             (
                 AssignmentTab::Expression,
@@ -270,14 +270,14 @@ fn render_widgets(
         }
     });
     ui.add_space(8.0);
-    match state.tab {
+    crate::theme::card(ui, |ui| match state.tab {
         AssignmentTab::Expression => {
             expression_widgets(ui, state, document, catalog, app, &mut output)
         }
         AssignmentTab::Ctrl => ctrl_widgets(ui, state, document, catalog, app, &mut output),
         AssignmentTab::Quick => quick_widgets(ui, state, document, catalog, app, &mut output),
         AssignmentTab::Routing => routing_widgets(ui, state, document, catalog, app, &mut output),
-    }
+    });
     if !document.draft.view.patch_assignments.diagnostics.is_empty() {
         egui::CollapsingHeader::new(crate::localization::text("Retained mapping diagnostics"))
             .show(ui, |ui| {

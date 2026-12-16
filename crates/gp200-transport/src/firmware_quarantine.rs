@@ -1296,7 +1296,7 @@ fn stable_prefix(
         left -= n as u64;
     }
     let after = file.metadata().map_err(bad)?;
-    if format!("{:x}", h.finalize()) != sha
+    if gp200_domain::hex_lower(h.finalize()) != sha
         || before.len() != after.len()
         || before.dev() != after.dev()
         || before.ino() != after.ino()

@@ -188,7 +188,7 @@ impl ProposedFirmwareLossAllowance {
     pub fn digest(&self) -> Result<String, ServiceError> {
         let bytes = serde_json::to_vec(self)
             .map_err(|e| ServiceError::new(ErrorKind::InvalidData, e.to_string()))?;
-        Ok(format!("{:x}", Sha256::digest(bytes)))
+        Ok(crate::hex_lower(Sha256::digest(bytes)))
     }
     pub const fn grants_approval(&self) -> bool {
         false

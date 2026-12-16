@@ -181,7 +181,7 @@ fn rewrite_zip(
     let mut writer = ZipWriter::new(File::create(destination).unwrap());
     for index in 0..reader.len() {
         let mut entry = reader.by_index(index).unwrap();
-        let name = entry.name().to_owned();
+        let name = entry.name().unwrap().into_owned();
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes).unwrap();
         modify(&name, &mut bytes);
