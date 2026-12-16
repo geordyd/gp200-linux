@@ -861,28 +861,73 @@ fn firmware_coordinator_actual_writer_exit_and_archival_stop_are_observed_withou
     assert!(!app.firmware_coordinator_view().can_retry_library_restore);
     assert!(app.request_firmware_history(None).is_err());
     assert!(app.return_from_firmware_preparation().is_err());
-    let (_dir, mut app, log) = fixture();
-    ready(&mut app);
-    app.begin_firmware_preparation().unwrap();
-    app.capture_firmware_backup(context()).unwrap();
-    app.firmware_coordinator
-        .library
-        .as_ref()
-        .unwrap()
-        .backup
-        .cancel();
-    until(&mut app, |a| {
-        a.firmware_coordinator_view().phase == FirmwareCoordinatorPhase::RecoveryRequired
-    });
-    let offers = log.lock().unwrap().offers;
-    for _ in 0..5 {
-        frame(&mut app);
+}
+
+/// Cancelling the archival route races the capture actor's first original. The
+/// coordinator keeps that original in one of two places depending on which it
+/// observes first, so force each order instead of leaving it to the scheduler.
+#[test]
+fn firmware_coordinator_retains_the_original_on_either_side_of_archival_stop() {
+    for original_taken_first in [false, true] {
+        let (_dir, mut app, log) = fixture();
+        ready(&mut app);
+        app.begin_firmware_preparation().unwrap();
+        app.capture_firmware_backup(context()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while app.firmware_coordinator.control.is_some() {
+            app.firmware_coordinator.submit_control(&mut app.controller);
+            assert!(Instant::now() < deadline, "capture was never offered");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let taken = original_taken_first.then(|| {
+            loop {
+                let capture = &mut app.firmware_coordinator.device.as_mut().unwrap().capture;
+                if let Some(event) = capture.try_next_event() {
+                    break event;
+                }
+                assert!(Instant::now() < deadline, "no original capture event");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        app.firmware_coordinator
+            .library
+            .as_ref()
+            .unwrap()
+            .backup
+            .cancel();
+        if let Some(event) = taken {
+            let settled = app.firmware_producers_settled();
+            app.firmware_coordinator.capture_event(
+                event,
+                &mut app.controller,
+                None,
+                settled,
+                &app.services,
+            );
+            app.firmware_coordinator.submit_action(&mut app.controller);
+        }
+        // Without an original in hand, the stop is observed before any arrives.
+        while app.firmware_coordinator_view().phase != FirmwareCoordinatorPhase::RecoveryRequired {
+            app.firmware_coordinator
+                .observe_terminal_rails(&mut app.controller);
+            assert!(Instant::now() < deadline, "archival stop was not observed");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let offers = log.lock().unwrap().offers;
+        for _ in 0..5 {
+            frame(&mut app);
+        }
+        assert!(app.services.firmware_paused());
+        if original_taken_first {
+            assert!(app.firmware_coordinator.action.is_some());
+        } else {
+            until(&mut app, |a| !a.firmware_coordinator.originals.is_empty());
+            assert!(app.firmware_coordinator.action.is_none());
+        }
+        assert!(app.firmware_coordinator.backup_request.is_none());
+        assert_eq!(log.lock().unwrap().offers, offers);
+        assert!(app.controller.firmware_editor_blocks_normal_actions());
     }
-    assert_eq!(log.lock().unwrap().offers, offers);
-    assert!(app.services.firmware_paused());
-    until(&mut app, |a| !a.firmware_coordinator.originals.is_empty());
-    assert_eq!(log.lock().unwrap().offers, offers);
-    assert!(app.controller.firmware_editor_blocks_normal_actions());
 }
 
 #[test]
