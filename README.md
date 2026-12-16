@@ -10,7 +10,7 @@ The project is under active development. It has useful tested workflows, but doe
 
 ## Screenshots
 
-Native captures using the labelled simulator and synthetic demo presets; no pedal is connected. These two captures were taken before the v0.2.0 redesign described below, so colours and card layouts differ from the current interface; run `--demo` (see below) to see the current look.
+Native captures of v0.2.0 using the labelled simulator and synthetic demo presets; no pedal is connected. Run `--demo` (see below) to try it yourself.
 
 **Editor · dark theme**
 
