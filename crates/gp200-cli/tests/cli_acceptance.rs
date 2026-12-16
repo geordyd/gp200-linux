@@ -407,7 +407,7 @@ fn zip_contents(path: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
         assert_eq!(file.unix_mode().unwrap() & 0o777, 0o600);
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes).unwrap();
-        entries.insert(file.name().to_owned(), bytes);
+        entries.insert(file.name().unwrap().into_owned(), bytes);
     }
     entries
 }

@@ -17,7 +17,7 @@ fn entries(path: &std::path::Path) -> BTreeMap<String, Vec<u8>> {
     let mut entries = BTreeMap::new();
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).unwrap();
-        let name = entry.name().to_owned();
+        let name = entry.name().unwrap().into_owned();
         let mut bytes = vec![];
         entry.read_to_end(&mut bytes).unwrap();
         assert!(entries.insert(name, bytes).is_none());

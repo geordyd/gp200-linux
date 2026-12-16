@@ -880,7 +880,7 @@ fn verify_export(
     for index in 0..archive.len() {
         check_cancel(cancelled)?;
         let mut entry = archive.by_index(index).map_err(invalid)?;
-        let name = entry.name().to_owned();
+        let name = entry.name().map_err(invalid)?.into_owned();
         if !seen.insert(name.clone())
             || !entry.is_file()
             || entry.compression() != CompressionMethod::Stored

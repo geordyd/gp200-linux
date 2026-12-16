@@ -471,9 +471,10 @@ fn read_bundle(
     // Reject duplicates and traversal before decompressing any entry.
     for index in 0..archive.len() {
         let entry = archive.by_index(index).map_err(invalid)?;
-        normalized_entry(entry.name())?;
-        if !names.insert(entry.name().to_owned()) {
-            return Err(invalid(format!("Duplicate ZIP entry {}", entry.name())));
+        let name = entry.name().map_err(invalid)?.into_owned();
+        normalized_entry(&name)?;
+        if !names.insert(name.clone()) {
+            return Err(invalid(format!("Duplicate ZIP entry {name}")));
         }
         if entry.is_dir()
             || entry
