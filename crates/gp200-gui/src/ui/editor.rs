@@ -682,7 +682,7 @@ impl StudioApp {
         if ui
             .add(
                 egui::TextEdit::multiline(&mut notes)
-                    .desired_rows(3)
+                    .desired_rows(2)
                     .desired_width(f32::INFINITY),
             )
             .changed()
