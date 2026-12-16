@@ -42,3 +42,17 @@ result_large_err = "allow"
 lto = "thin"
 codegen-units = 1
 strip = "debuginfo"
+
+# Hardware-free firmware tests run real archival and authority code against
+# wall-clock bounds (120 s entry-study authority, 120 s fixture waits, 10 s
+# Busy bound). Unoptimized, two hot paths overran them on slower hosts:
+# - gp200-library commits and rereads the whole manifest for every capture
+#   observation; its serde code is monomorphized in this crate.
+# - Entry-study authority re-pins /proc/self/exe with SHA-256; a debug test
+#   binary is ~500 MB.
+# Optimizing only these two crates keeps the rest of the dev build debuggable.
+[profile.dev.package.gp200-library]
+opt-level = 2
+
+[profile.dev.package.sha2]
+opt-level = 3
