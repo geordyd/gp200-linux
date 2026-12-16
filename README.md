@@ -10,7 +10,7 @@ The project is under active development. It has useful tested workflows, but doe
 
 ## Screenshots
 
-Native captures using the labelled simulator and synthetic demo presets; no pedal is connected.
+Native captures of v0.2.0 using the labelled simulator and synthetic demo presets; no pedal is connected. Run `--demo` (see below) to try it yourself.
 
 **Editor · dark theme**
 
@@ -25,8 +25,8 @@ Native captures using the labelled simulator and synthetic demo presets; no peda
 For an installable preview, use the [GitHub releases](https://github.com/geordyd/gp200-linux/releases). Packages target Linux **x86_64**, Ubuntu 24.04 or a compatible runtime with glibc 2.39 or newer. Choose the AppImage, make it executable and run it:
 
 ```sh
-chmod +x GP200-Linux-0.1.1-x86_64.AppImage
-./GP200-Linux-0.1.1-x86_64.AppImage
+chmod +x GP200-Linux-0.2.0-x86_64.AppImage
+./GP200-Linux-0.2.0-x86_64.AppImage
 ```
 
 If FUSE is unavailable, run it with `--appimage-extract-and-run`. The portable `.tar.gz` is an alternative: extract it and run `python3 install-user.py` from its folder. Checksums accompany both downloads. See [release instructions](docs/releasing.md) for runtime requirements and package validation.
@@ -50,7 +50,11 @@ cargo run --locked -p gp200-gui -- --demo --theme dark
 cargo run --locked -p gp200-cli -- --help
 ```
 
-The interface is English, with persistent dark, light and system themes and adjustable display scale. See the [user guide](docs/user-guide.md) for editing, connection and backup basics.
+The interface is English, with persistent dark, light and system themes and adjustable display scale. Version 0.2.0 introduces a redesigned interface (the "Pulse" look) with a new tile logo, card layouts, segmented tabs and a compact header. The main workspaces are **Editor**, **Library**, **Assets**, **Assignments** and **Device**; **Performance**, **Practice**, **Diagnostics**, **Settings** and **Help** are secondary views.
+
+Keyboard shortcuts: **Ctrl+Z** undo and **Ctrl+Shift+Z** redo for the active preset (not while typing in a text field; **Cmd** on macOS-style keymaps), **PageUp/PageDown** step through the setlist in Performance view, and **Esc** closes open dialogs and review panels. See the [user guide](docs/user-guide.md) for editing, connection and backup basics.
+
+To check your changes before opening a pull request, run the standard checks from [CONTRIBUTING.md](CONTRIBUTING.md) (`cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`, `cargo test --locked --workspace`). They use the simulator and synthetic fixtures; no pedal is needed or touched.
 
 Release automation builds Linux x86_64 AppImage and portable `.tar.gz` packages, checks them using the native simulator, and prepares a draft prerelease for review.
 
@@ -75,7 +79,7 @@ Device-bank archives currently retain presets, the current buffer, globals and s
 
 ## Roadmap
 
-- Improve layouts, scaling and everyday editing interactions.
+- Keep refining layouts, scaling and everyday editing interactions after the 0.2.0 redesign.
 - Expand effect/default coverage and test expression, CTRL, footswitch and routing behavior on V1.8.2.
 - Verify IR/SnapTone content transfers and complete backup/restore workflows.
 - Improve experimental NAM-to-CLO calibration and verify tonal quality independently.
