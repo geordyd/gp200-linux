@@ -2,7 +2,17 @@
 
 Changes to GP200 Linux are recorded here.
 
-## 0.2.0 — 2026-12-16 (preview)
+## 0.2.1 — 2026-12-16 (preview)
+
+First published release of the 0.2 series; it includes everything listed under 0.2.0.
+
+- Fix release packaging: add the pinned upstream license notices for the updated AccessKit and egui crates.
+- Keep the local notes caption in view with taller text fields.
+
+## 0.2.0 — 2026-12-16 (not published)
+
+The `v0.2.0` tag exists, but its packaging step failed and no release or packages were published.
+
 
 - Full UI redesign: the new "Pulse" look with card layouts, and a new application logo.
 - Dependency updates: eframe 0.37, zip 9, sha2 0.11, serde_json, rustix, and the GitHub Actions used by CI and the release workflow.

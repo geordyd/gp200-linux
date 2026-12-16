@@ -100,6 +100,98 @@
       "local_file": "licenses/upstream/rust-windowing/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
       "source_url": "https://github.com/rust-windowing/gl-rs/blob/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path": "LICENSE-MIT",
+      "github_blob_sha": "31aa79387f27e730e33d871925e152e35e428031",
+      "local_file": "licenses/upstream/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path": "LICENSE-APACHE",
+      "github_blob_sha": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "local_file": "licenses/upstream/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path": "LICENSE.chromium",
+      "github_blob_sha": "a32e00ce6be3620adca152e53734f7de8fda38cf",
+      "local_file": "licenses/upstream/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "path": "LICENSE-MIT",
+      "github_blob_sha": "31aa79387f27e730e33d871925e152e35e428031",
+      "local_file": "licenses/upstream/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-MIT",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "path": "LICENSE-APACHE",
+      "github_blob_sha": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "local_file": "licenses/upstream/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-APACHE",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "repository": "AccessKit/accesskit",
+      "revision": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "path": "LICENSE.chromium",
+      "github_blob_sha": "a32e00ce6be3620adca152e53734f7de8fda38cf",
+      "local_file": "licenses/upstream/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE.chromium",
+      "source_url": "https://github.com/AccessKit/accesskit/blob/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE.chromium",
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+    },
+    {
+      "repository": "emilk/egui",
+      "revision": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path": "LICENSE-MIT",
+      "github_blob_sha": "673ea5f0505d6fa65c6a2b6a753c93b8e19d11b9",
+      "local_file": "licenses/upstream/emilk/egui/7c0b40402271e8d40cda69f87cf3c2617c2e4382/LICENSE-MIT",
+      "source_url": "https://github.com/emilk/egui/blob/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c",
+      "note": "Crates record commit 7c0b40402271e8d40cda69f87cf3c2617c2e4382, which is not in the public repository; text taken from the 0.37.0 release tag commit 841a328ba2dd8f6996beb7189ebb7fc00e668a2a."
+    },
+    {
+      "repository": "emilk/egui",
+      "revision": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path": "LICENSE-APACHE",
+      "github_blob_sha": "11069edd79019f7dafbe3138841cf289209270dd",
+      "local_file": "licenses/upstream/emilk/egui/7c0b40402271e8d40cda69f87cf3c2617c2e4382/LICENSE-APACHE",
+      "source_url": "https://github.com/emilk/egui/blob/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "note": "Crates record commit 7c0b40402271e8d40cda69f87cf3c2617c2e4382, which is not in the public repository; text taken from the 0.37.0 release tag commit 841a328ba2dd8f6996beb7189ebb7fc00e668a2a."
+    },
+    {
+      "repository": "emilk/egui",
+      "revision": "3c6eb8261c3293ad9c7ea1ed58487e038860ebef",
+      "path": "LICENSE-MIT",
+      "github_blob_sha": "673ea5f0505d6fa65c6a2b6a753c93b8e19d11b9",
+      "local_file": "licenses/upstream/emilk/egui/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-MIT",
+      "source_url": "https://github.com/emilk/egui/blob/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
+    },
+    {
+      "repository": "emilk/egui",
+      "revision": "3c6eb8261c3293ad9c7ea1ed58487e038860ebef",
+      "path": "LICENSE-APACHE",
+      "github_blob_sha": "11069edd79019f7dafbe3138841cf289209270dd",
+      "local_file": "licenses/upstream/emilk/egui/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-APACHE",
+      "source_url": "https://github.com/emilk/egui/blob/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
     }
   ]
 }
