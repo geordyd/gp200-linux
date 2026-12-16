@@ -2,6 +2,12 @@
 
 Changes to GP200 Linux are recorded here.
 
+## 0.2.0 — 2026-12-16 (preview)
+
+- Full UI redesign: the new "Pulse" look with card layouts, and a new application logo.
+- Dependency updates: eframe 0.37, zip 9, sha2 0.11, serde_json, rustix, and the GitHub Actions used by CI and the release workflow.
+- Test stability fixes for the GUI fixtures and firmware coordinator/backup tests (timing and temp-directory races).
+
 ## 0.1.1 — 2026-10-14 (preview)
 
 - Fix pedal connection after reboot on filesystems such as Btrfs whose device numbers can change. Completed firmware recovery history now checks retained files against the currently opened registry filesystem, keeping inode, content, journal and complete-set validation. Live recovery identity checks and unresolved-attempt blocking remain enforced.
