@@ -44,24 +44,40 @@ fn wait(c: &mut LibraryFirmwareRuntimeClient) -> LibraryFirmwareEvent {
 fn take(c: &mut LibraryFirmwareRuntimeClient) -> LibraryStore {
     // Consuming a reply does not guarantee an uncontended admission mutex.
     // Busy returns the original, unoffered action, so retry only that action.
+    // The worker may also honestly answer with a zero-offer try-lock Blocked
+    // result; retry only that acknowledged contention, never other reasons.
     let until = Instant::now() + Duration::from_secs(10);
-    let mut action = LibraryFirmwareAction::RelinquishStore;
-    let address = loop {
-        match c.try_request(action) {
-            Ok(address) => break address,
-            Err(SubmitError::Busy(original)) => {
-                assert!(Instant::now() < until, "retirement admission stayed busy");
-                action = original;
+    let mut handle = loop {
+        let mut action = LibraryFirmwareAction::RelinquishStore;
+        let address = loop {
+            match c.try_request(action) {
+                Ok(address) => break address,
+                Err(SubmitError::Busy(original)) => {
+                    assert!(Instant::now() < until, "retirement admission stayed busy");
+                    action = original;
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                Err(error) => panic!("retirement admission failed: {error:?}"),
+            }
+        };
+        let event = wait(c);
+        assert_eq!(event.address, address);
+        match event.result.unwrap() {
+            LibraryFirmwareResult::Retirement(h) => break h,
+            LibraryFirmwareResult::Blocked { reasons }
+                if !reasons.is_empty()
+                    && reasons.iter().all(|reason| {
+                        matches!(
+                            reason.as_str(),
+                            "Admission gate unavailable" | "Capture route gate unavailable"
+                        )
+                    }) =>
+            {
+                assert!(Instant::now() < until, "retirement stayed contended");
                 std::thread::sleep(Duration::from_millis(2));
             }
-            Err(error) => panic!("retirement admission failed: {error:?}"),
+            v => panic!("Unexpected {v:?}"),
         }
-    };
-    let event = wait(c);
-    assert_eq!(event.address, address);
-    let mut handle = match event.result.unwrap() {
-        LibraryFirmwareResult::Retirement(h) => h,
-        v => panic!("Unexpected {v:?}"),
     };
     let until = Instant::now() + Duration::from_secs(10);
     loop {
